@@ -799,18 +799,37 @@
       // Restore full dataset from URL hash if shared with #data=
       const hash = window.location.hash || '';
       const match = hash.match(/data=([^&]+)/);
+      let restored = false;
       if (match && match[1]) {
         isSharedView = true;
+        const parsed = decodeDatasetFromHash(match[1]);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          RAW_DATA = parsed;
+          initDropdowns();
+          restored = true;
+          showToast(`Loaded ${fmtNum(RAW_DATA.length)} shared rows from link`);
+        } else {
+          showToast('Could not decode shared link data.');
+        }
+      }
+
+      // Fallback to localStorage if a URL shortener stripped #data=
+      const sid = p.get('sid');
+      if (!restored && sid) {
+        isSharedView = true;
         try {
-          const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
-          const parsed = JSON.parse(jsonStr);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            RAW_DATA = parsed;
-            initDropdowns();
-            showToast(`Loaded ${fmtNum(RAW_DATA.length)} shared rows from link`);
+          const cached = localStorage.getItem('nz_share_' + sid);
+          if (cached) {
+            const parsed = JSON.parse(cached);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              RAW_DATA = parsed;
+              initDropdowns();
+              restored = true;
+              showToast(`Loaded ${fmtNum(RAW_DATA.length)} cached shared rows`);
+            }
           }
         } catch (err) {
-          showToast('Could not decode shared link data.');
+          // Ignore storage errors
         }
       }
 
