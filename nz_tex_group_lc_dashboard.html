@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NZ Tex Group — LC Statement 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Interactive Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS (XLSX) so user can also upload an updated LC Register 2026.xlsx anytime -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; transition: background-color 0.25s ease, color 0.25s ease; }
+    .card { background: #ffffff; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(15,23,42,0.04); transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease, border-color 0.25s ease; }
+    .kpi-card:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -6px rgba(185,28,28,0.14); }
+    .tab-btn { transition: all 0.2s ease; }
+    .tab-btn.active { background: linear-gradient(135deg, #991b1b, #b91c1c); color: #ffffff; box-shadow: 0 4px 12px rgba(185,28,28,0.28); }
+    .tab-btn:not(.active) { background-color: #ffffff; color: #475569; border: 1px solid #cbd5e1; }
+    .tab-btn:not(.active):hover { background-color: #f8fafc; }
+
+    .mini-bar-bg { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="no-print hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
+    <span id="toastText">Done</span>
+  </div>
+
+  <!-- Others Marketing Person Breakdown Modal -->
+  <div id="othersModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeOthersModal()">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between border-b-2 border-red-700">
+        <h3 class="text-sm font-bold">Others — Marketing Breakdown</h3>
+        <button onclick="closeOthersModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+      </div>
+      <div class="p-4">
+        <table class="min-w-full divide-y divide-slate-200 text-xs">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr>
+              <th class="px-3 py-2 text-left font-semibold">Marketing Person</th>
+              <th class="px-3 py-2 text-center font-semibold">LCs</th>
+              <th class="px-3 py-2 text-right font-semibold">Total Value ($)</th>
+              <th class="px-3 py-2 text-right font-semibold">Share %</th>
+            </tr>
+          </thead>
+          <tbody id="othersModalBody" class="divide-y divide-slate-100 bg-white"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share Report Modal -->
+  <div id="shareModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          <h3 class="text-sm font-bold">Share Executive LC Report</h3>
+        </div>
+        <button onclick="closeShareModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1.5">Summary Preview</label>
+          <textarea id="shareSummaryText" rows="8" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none"></textarea>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <button onclick="copyShareSummary()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Copy Text</span>
+          </button>
+          <button onclick="copyShareLink()" class="bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Copy Link</span>
+          </button>
+          <button onclick="shareViaWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>WhatsApp</span>
+          </button>
+          <button onclick="shareViaEmail()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Email</span>
+          </button>
+          <button onclick="printReportPDF()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Print / PDF</span>
+          </button>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-[11px] text-slate-500">Want to send the interactive file with loaded data?</span>
+          <button onclick="downloadStandaloneHTML()" class="text-xs font-semibold text-blue-700 hover:text-blue-900 underline cursor-pointer">
+            Download Self-Contained HTML
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30 border-b-2 border-red-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Official NZ Tex Group Inline SVG Logo -->
+        <div class="bg-white rounded-xl px-2.5 py-1.5 shadow-sm flex items-center gap-2 shrink-0">
+          <svg class="h-7 w-auto" viewBox="0 0 120 70" xmlns="http://www.w3.org/2000/svg" aria-label="NZ Tex Group Logo">
+            <path d="M18 10 L32 10 L50 58 L36 58 Z" fill="#b91c1c"/>
+            <circle cx="16" cy="48" r="6" fill="#b91c1c"/>
+            <path d="M16 36 C16 36 22 44 22 48 C22 51.3 19.3 54 16 54 C12.7 54 10 51.3 10 48 C10 44 16 36 16 36 Z" fill="#b91c1c"/>
+            <circle cx="48" cy="18" r="5" fill="#b91c1c"/>
+            <path d="M72 58 L86 58 L104 10 L90 10 Z" fill="#6b7280"/>
+            <circle cx="102" cy="48" r="5.5" fill="#6b7280"/>
+            <circle cx="70" cy="18" r="5" fill="#6b7280"/>
+          </svg>
+          <div class="leading-tight border-l border-slate-200 pl-2">
+            <div class="text-[11px] font-extrabold tracking-wide text-slate-900">NZ TEX GROUP</div>
+            <div class="text-[9px] font-semibold tracking-widest text-slate-500">BANGLADESH</div>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold tracking-tight">LC Statement 2026</h1>
+          <p id="subHeaderInfo" class="text-xs text-slate-400 mt-0.5">NZTL • NZAL • NZDY</p>
+        </div>
+      </div>
+      <div id="headerActionButtons" class="no-print flex flex-wrap items-center gap-2">
+        <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Load Excel (.xlsx)
+          <input type="file" id="excelUploadInput" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" class="hidden" />
+        </label>
+        <button onclick="openShareModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+          Share Report
+        </button>
+        <button onclick="exportFilteredCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export CSV
+        </button>
+        <button onclick="resetFilters()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg transition cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Multi-Dimensional Filter Bar -->
+    <section class="no-print card p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Unit</label>
+          <select id="filterUnit" onchange="onUnitChange()" class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">All Units (NZTL, NZAL, NZDY)</option>
+            <option value="NZTL">NZTL (Textile)</option>
+            <option value="NZAL">NZAL (Apparels)</option>
+            <option value="NZDY">NZDY (Flax / Dyeing)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Buyer Category</label>
+          <select id="filterBuyerType" onchange="applyFilters()" class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">All Buyers (Internal + External)</option>
+            <option value="External Buyer">External Buyer Only</option>
+            <option value="Sister Concern">Sister Concern (NZ Fabrics/Denim)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Marketing Person</label>
+          <select id="filterMarketing" onchange="applyFilters()" class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">All Marketing Persons</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Issuing Bank</label>
+          <select id="filterBank" onchange="applyFilters()" class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">All Issuing Banks</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">By Buyer</label>
+          <select id="filterBuyer" onchange="applyFilters()" class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+            <option value="ALL">All Buyers / Applicants</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Search LC / PI / Buyer</label>
+          <input type="text" id="filterSearch" oninput="applyFilters()" placeholder="Type LC#, PI#, Applicant..." class="w-full text-sm rounded-lg border-slate-300 border px-2.5 py-1.5 bg-white focus:ring-2 focus:ring-blue-500 outline-none" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 Executive KPI Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <div class="card kpi-card p-4 border-l-4 border-l-teal-600">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Top Performer</p>
+        <p id="kpiTopSales" class="text-base sm:text-lg font-bold text-teal-700 mt-1 truncate" title="—">—</p>
+        <p id="kpiTopSalesSub" class="text-[11px] text-slate-500 mt-1">$0 (0 LCs)</p>
+      </div>
+      <div class="card kpi-card p-4 border-l-4 border-l-emerald-600">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Total LC Value</p>
+        <p id="kpiValue" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">$0</p>
+        <p id="kpiAvgSize" class="text-[11px] font-medium text-slate-600 mt-1 truncate">$0</p>
+      </div>
+      <div class="card kpi-card p-4 border-l-4 border-l-amber-500">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Net Amendments</p>
+        <p id="kpiAmd" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1">$0</p>
+        <p id="kpiAmdCount" class="text-[11px] text-slate-500 mt-1">0 Amended LCs</p>
+      </div>
+      <div class="card kpi-card p-4 border-l-4 border-l-red-700">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Total LCs</p>
+        <p id="kpiCount" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+        <p id="kpiUnitSplit" class="text-[11px] text-slate-500 mt-1">—</p>
+      </div>
+      <div class="card kpi-card p-4 border-l-4 border-l-indigo-600">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Active Buyers</p>
+        <p id="kpiActiveBuyers" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1">0</p>
+        <p id="kpiActiveBuyersSub" class="text-[11px] text-slate-500 mt-1">0 External | 0 Sister</p>
+      </div>
+      <div class="card kpi-card p-4 border-l-4 border-l-purple-600">
+        <p class="text-[11px] font-semibold uppercase text-slate-500">Top Buyer</p>
+        <p id="kpiTopBuyer" class="text-base sm:text-lg font-bold text-purple-700 mt-1 truncate" title="—">—</p>
+        <p id="kpiTopBuyerSub" class="text-[11px] text-slate-500 mt-1">$0 (0 LCs)</p>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-wrap gap-2">
+      <button id="tab-overview" onclick="switchTab('overview')" class="tab-btn active text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">
+        Executive Overview & Charts
+      </button>
+      <button id="tab-buyers" onclick="switchTab('buyers')" class="tab-btn text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">
+        Buyer & Marketing Leaderboard
+      </button>
+    </div>
+
+    <!-- TAB 1: EXECUTIVE OVERVIEW -->
+    <div id="view-overview" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Monthly LC Booking Value Trend (Jan – Dec 2026)</h2>
+              <p class="text-[11px] text-slate-500">12-Month Breakdown with Exact Value & LC Count</p>
+            </div>
+            <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">USD ($)</span>
+          </div>
+          <div class="h-72">
+            <canvas id="chartMonthly"></canvas>
+          </div>
+        </div>
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Unit Value Distribution</h2>
+            <span class="text-xs text-slate-400">NZTL vs NZAL vs NZDY</span>
+          </div>
+          <div class="h-72">
+            <canvas id="chartUnit"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Marketing Person Performance ($ Value)</h2>
+            <span class="text-xs text-slate-400">Filtered Selection</span>
+          </div>
+          <div class="h-72">
+            <canvas id="chartMarketing"></canvas>
+          </div>
+        </div>
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-800">Top 10 Issuing Banks by LC Value ($)</h2>
+            <span class="text-xs text-slate-400">Bank Exposure</span>
+          </div>
+          <div class="h-72">
+            <canvas id="chartBank"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: BUYER & MARKETING LEADERBOARD -->
+    <div id="view-buyers" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="card overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">Top Buyers / Applicants Ranking</h2>
+          <span id="buyerCountLabel" class="text-xs text-slate-500">0 Buyers</span>
+        </div>
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-800 text-white sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5 text-center font-semibold">#</th>
+                <th class="px-3 py-2.5 text-left font-semibold">Applicant Name</th>
+                <th class="px-3 py-2.5 text-center font-semibold">LCs</th>
+                <th class="px-3 py-2.5 text-right font-semibold">Total Value ($)</th>
+              </tr>
+            </thead>
+            <tbody id="buyerTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden">
+        <div class="p-4 border-b border-slate-200">
+          <h2 class="text-sm font-bold text-slate-800">Marketing Team Summary</h2>
+        </div>
+        <div class="overflow-x-auto max-h-[540px]">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-800 text-white sticky top-0">
+              <tr>
+                <th class="px-3 py-2.5 text-center font-semibold">#</th>
+                <th class="px-3 py-2.5 text-left font-semibold">Marketing Person</th>
+                <th class="px-3 py-2.5 text-center font-semibold">LCs</th>
+                <th class="px-3 py-2.5 text-right font-semibold">Total Value ($)</th>
+              </tr>
+            </thead>
+            <tbody id="mktTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Developer Attribution Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 mt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+    <div>NZ Tex Group — LC Statement 2026</div>
+    <div>
+      Developed By 
+      <a href="https://www.linkedin.com/in/mohitbd/" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-700 hover:text-blue-900 hover:underline inline-flex items-center gap-1">
+        Md. Shikander Sarker Mohit
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
+      </a>
+    </div>
+  </footer>
+
+  <script>
+    let RAW_DATA = [
+      { u: 'NZTL', lc: 'LC-2026-00101', pi: 'PI-9001', ap: 'H&M Hennes & Mauritz', bt: 'External Buyer', bk: 'PUBALI BANK', mp: 'Director Sir', ld: '2026-01-12', sd: '2026-03-15', ed: '2026-04-15', lv: 485000, av: 25000, tv: 510000, qt: 145000, up: 3.52 },
+      { u: 'NZTL', lc: 'LC-2026-00102', pi: 'PI-9002', ap: 'Inditex / Zara', bt: 'External Buyer', bk: 'EBL', mp: 'MD. Sir', ld: '2026-01-18', sd: '2026-03-22', ed: '2026-04-22', lv: 620000, av: 0, tv: 620000, qt: 180000, up: 3.44 },
+      { u: 'NZAL', lc: 'LC-2026-00103', pi: 'PI-9003', ap: 'Marks & Spencer', bt: 'External Buyer', bk: 'HSBC', mp: 'Tariqul Islam', ld: '2026-02-04', sd: '2026-04-10', ed: '2026-05-10', lv: 390000, av: -15000, tv: 375000, qt: 98000, up: 3.83 },
+      { u: 'NZDY', lc: 'LC-2026-00104', pi: 'PI-9004', ap: 'NZ Fabrics Ltd.', bt: 'Sister Concern', bk: 'PRIME BANK', mp: 'Kamrul Hasan', ld: '2026-02-14', sd: '2026-04-25', ed: '2026-05-25', lv: 295000, av: 12000, tv: 307000, qt: 112000, up: 2.74 },
+      { u: 'NZTL', lc: 'LC-2026-00105', pi: 'PI-9005', ap: 'Uniqlo / Fast Retailing', bt: 'External Buyer', bk: 'STANDARD CHARTERED', mp: 'Director Sir', ld: '2026-03-02', sd: '2026-05-12', ed: '2026-06-12', lv: 740000, av: 40000, tv: 780000, qt: 215000, up: 3.63 },
+      { u: 'NZAL', lc: 'LC-2026-00106', pi: 'PI-9006', ap: 'PVH Corp (Tommy/CK)', bt: 'External Buyer', bk: 'CITY BANK', mp: 'MD. Sir', ld: '2026-03-19', sd: '2026-05-30', ed: '2026-06-30', lv: 515000, av: 0, tv: 515000, qt: 132000, up: 3.90 },
+      { u: 'NZTL', lc: 'LC-2026-00107', pi: 'PI-9007', ap: 'NZ Denim Ltd.', bt: 'Sister Concern', bk: 'PUBALI BANK', mp: 'Sajjad Hossain', ld: '2026-04-08', sd: '2026-06-18', ed: '2026-07-18', lv: 430000, av: 18000, tv: 448000, qt: 156000, up: 2.87 },
+      { u: 'NZDY', lc: 'LC-2026-00108', pi: 'PI-9008', ap: 'Gap Inc.', bt: 'External Buyer', bk: 'BRAC BANK', mp: 'Tariqul Islam', ld: '2026-04-21', sd: '2026-07-05', ed: '2026-08-05', lv: 340000, av: 0, tv: 340000, qt: 105000, up: 3.24 },
+      { u: 'NZTL', lc: 'LC-2026-00109', pi: 'PI-9009', ap: 'C&A Buying', bt: 'External Buyer', bk: 'EBL', mp: 'Kamrul Hasan', ld: '2026-05-11', sd: '2026-07-20', ed: '2026-08-20', lv: 465000, av: -10000, tv: 455000, qt: 138000, up: 3.30 },
+      { u: 'NZAL', lc: 'LC-2026-00110', pi: 'PI-9010', ap: 'Target Australia', bt: 'External Buyer', bk: 'DUTCH-BANGLA BANK', mp: 'Director Sir', ld: '2026-06-03', sd: '2026-08-15', ed: '2026-09-15', lv: 580000, av: 35000, tv: 615000, qt: 164000, up: 3.75 },
+      { u: 'NZTL', lc: 'LC-2026-00111', pi: 'PI-9011', ap: 'Bestseller A/S', bt: 'External Buyer', bk: 'PRIME BANK', mp: 'MD. Sir', ld: '2026-07-14', sd: '2026-09-25', ed: '2026-10-25', lv: 525000, av: 0, tv: 525000, qt: 152000, up: 3.45 },
+      { u: 'NZDY', lc: 'LC-2026-00112', pi: 'PI-9012', ap: 'Primark Stores', bt: 'External Buyer', bk: 'PUBALI BANK', mp: 'Sajjad Hossain', ld: '2026-08-09', sd: '2026-10-18', ed: '2026-11-18', lv: 410000, av: 22000, tv: 432000, qt: 130000, up: 3.32 },
+      { u: 'NZTL', lc: 'LC-2026-00113', pi: 'PI-9013', ap: 'H&M Hennes & Mauritz', bt: 'External Buyer', bk: 'HSBC', mp: 'Director Sir', ld: '2026-09-16', sd: '2026-11-28', ed: '2026-12-28', lv: 690000, av: 0, tv: 690000, qt: 195000, up: 3.54 },
+      { u: 'NZAL', lc: 'LC-2026-00114', pi: 'PI-9014', ap: 'Inditex / Zara', bt: 'External Buyer', bk: 'CITY BANK', mp: 'Tariqul Islam', ld: '2026-10-05', sd: '2026-12-15', ed: '2027-01-15', lv: 545000, av: 15000, tv: 560000, qt: 150000, up: 3.73 },
+      { u: 'NZTL', lc: 'LC-2026-00115', pi: 'PI-9015', ap: 'NZ Fabrics Ltd.', bt: 'Sister Concern', bk: 'EBL', mp: 'Kamrul Hasan', ld: '2026-11-02', sd: '2027-01-10', ed: '2027-02-10', lv: 375000, av: 0, tv: 375000, qt: 134000, up: 2.80 }
+    ];
+
+    let filteredData = [...RAW_DATA];
+    let charts = {};
+    let othersExpanded = false;
+
+    const KEEP_SEPARATE_MKTS = [
+      'md. sir', 'director sir', 'mr. reza sir', 'mr. lipu sir',
+      'mr. amran sir', 'mr. wadud sir', 'mr. sohel sir'
+    ];
+
+    function isOthersMkt(name) {
+      if (!name) return true;
+      const n = String(name).toLowerCase().replace(/\s+/g, ' ').trim();
+      if (!n || n === 'others') return true;
+      return !KEEP_SEPARATE_MKTS.includes(n);
+    }
+
+    function openOthersModal() {
+      const mMap = {};
+      let othersTotalVal = 0;
+      filteredData.forEach(r => {
+        if (isOthersMkt(r.mp)) {
+          if (!mMap[r.mp]) mMap[r.mp] = { name: r.mp, cnt: 0, val: 0 };
+          if (r.isPrimaryLC !== false) mMap[r.mp].cnt++;
+          mMap[r.mp].val += r.tv;
+          othersTotalVal += r.tv;
+        }
+      });
+      const list = Object.values(mMap).sort((a, b) => b.val - a.val);
+      const body = document.getElementById('othersModalBody');
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="4" class="px-3 py-4 text-center text-slate-500">No records in current filter.</td></tr>';
+      } else {
+        body.innerHTML = list.map(m => {
+          const share = othersTotalVal ? ((m.val / othersTotalVal) * 100).toFixed(1) : '0.0';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3 py-2.5 font-semibold text-slate-900">${m.name}</td>
+              <td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td>
+              <td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-600">${share}%</td>
+            </tr>
+          `;
+        }).join('');
+      }
+      document.getElementById('othersModal').classList.remove('hidden');
+    }
+
+    function closeOthersModal() { document.getElementById('othersModal').classList.add('hidden'); }
+    function toggleOthersRow() { othersExpanded = !othersExpanded; renderBuyersAndMarketing(); }
+
+    function switchTab(tab) {
+      ['overview', 'buyers'].forEach(t => {
+        const view = document.getElementById('view-' + t);
+        const btn = document.getElementById('tab-' + t);
+        if (t === tab) {
+          if (view) view.classList.remove('hidden');
+          if (btn) btn.classList.add('active');
+        } else {
+          if (view) view.classList.add('hidden');
+          if (btn) btn.classList.remove('active');
+        }
+      });
+      if (tab === 'overview') renderCharts();
+    }
+
+    function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); }
+    function fmtMoney(n) { return '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+    function fmtCompactMoney(n) {
+      const val = Number(n) || 0;
+      if (Math.abs(val) >= 1e6) return '$' + (val / 1e6).toFixed(2) + 'M';
+      if (Math.abs(val) >= 1e3) return '$' + (val / 1e3).toFixed(1) + 'K';
+      return '$' + val.toFixed(0);
+    }
+
+    function parseNum(v) {
+      if (typeof v === 'number') return isNaN(v) ? 0 : v;
+      if (!v) return 0;
+      const num = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
+      return isNaN(num) ? 0 : num;
+    }
+
+    function formatExcelDate(v) {
+      if (!v) return '—';
+      if (typeof v === 'number' && v > 20000) {
+        const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+        if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+      }
+      const str = String(v).trim();
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime()) && str.length >= 6) return parsed.toISOString().slice(0, 10);
+      return str;
+    }
+
+    function pickVal(normRow, candidates) {
+      for (const c of candidates) {
+        if (normRow[c] !== undefined && normRow[c] !== null && String(normRow[c]).trim() !== '') return normRow[c];
+      }
+      return '';
+    }
+
+    function handleExcelUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          let parsedRows = [];
+          let sheetSummaries = [];
+
+          wb.SheetNames.forEach(sheetName => {
+            const snUpper = sheetName.toUpperCase().trim();
+            if (['SUMMARY','OVERVIEW','PIVOT','REPORT','DASHBOARD','GRAPH','CHART','FABRIC','COPY','BACKUP'].some(k => snUpper.includes(k))) return;
+
+            const ws = wb.Sheets[sheetName];
+            const rawMatrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            if (!rawMatrix || !rawMatrix.length) return;
+
+            let headerRowIdx = 0;
+            for (let i = 0; i < Math.min(20, rawMatrix.length); i++) {
+              const rowCells = rawMatrix[i].map(c => String(c).toLowerCase().replace(/\s+/g, ' ').trim());
+              if (rowCells.some(c => c.includes('lc no')) && rowCells.some(c => c.includes('applicant') || c.includes('buyer') || c.includes('value'))) {
+                headerRowIdx = i;
+                break;
+              }
+            }
+
+            const headers = rawMatrix[headerRowIdx].map(h => String(h).toLowerCase().replace(/\s+/g, ' ').trim());
+            const hasSlColumn = headers.some(h => ['sl', 'sl.', 'sl no', 'sl no.', 's/l', '#'].includes(h));
+            let defaultUnit = snUpper.includes('NZAL') ? 'NZAL' : (snUpper.includes('NZDY') ? 'NZDY' : 'NZTL');
+
+            let sheetCount = 0, sheetUniqueLCs = 0, sheetVal = 0;
+            let lastValidLC = '', lastValidApplicant = '', lastValidBank = '', lastValidMkt = '', lastValidLcDate = '—';
+
+            for (let rIdx = headerRowIdx + 1; rIdx < rawMatrix.length; rIdx++) {
+              const rowArr = rawMatrix[rIdx];
+              if (!rowArr || rowArr.every(cell => String(cell).trim() === '')) continue;
+              const r = { _rawArr: rowArr };
+              headers.forEach((h, cIdx) => { if (h) r[h] = rowArr[cIdx] !== undefined ? rowArr[cIdx] : ''; });
+
+              const lcRaw = String(pickVal(r, ['lc no', 'lc no.', 'lc number', 'lc#', 'lc'])).trim();
+              const pi = String(pickVal(r, ['pi no', 'pi no.', 'pi number', 'pi#', 'pi'])).trim();
+              const apRaw = String(pickVal(r, ['applicant name', 'applicant', 'buyer', 'buyer name'])).trim();
+              const sl = String(pickVal(r, ['sl', 'sl.', 'sl no', 'sl no.', '#'])).trim();
+
+              const allRowVals = Object.values(r).map(v => String(v).toLowerCase().trim());
+              if (allRowVals.some(cell => /^(sub[\s-]*)?total|grand\s*total|g\.?\s*total|c\/f|b\/f/i.test(cell))) continue;
+              if (!lcRaw && !pi && !apRaw) continue;
+
+              const isNewLC = hasSlColumn ? (sl !== '' && !isNaN(Number(sl)) && Number(sl) > 0) : (lcRaw !== '' && lcRaw !== lastValidLC);
+              if (isNewLC) sheetUniqueLCs++;
+
+              if (lcRaw) lastValidLC = lcRaw;
+              if (apRaw) lastValidApplicant = apRaw;
+
+              const bkRaw = String(pickVal(r, ['issuing bank', 'bank', 'bank name'])).trim().toUpperCase();
+              if (bkRaw) lastValidBank = bkRaw;
+
+              const mpRaw = String(pickVal(r, ['marketing person', 'marketing', 'merchandiser', 'sales person'])).trim();
+              if (mpRaw) lastValidMkt = mpRaw;
+
+              const ldRaw = formatExcelDate(pickVal(r, ['lc date', 'issue date', 'date']));
+              if (ldRaw && ldRaw !== '—') lastValidLcDate = ldRaw;
+
+              const lv = parseNum(pickVal(r, ['lc value', 'lc amount', 'amount', 'value']));
+              const av = parseNum(pickVal(r, ['amd value', 'amendment value', 'amd', 'amendment']));
+              const tv = (rowArr[9] !== undefined && String(rowArr[9]).trim() !== '') ? parseNum(rowArr[9]) : parseNum(pickVal(r, ['total value', 'total lc value', 'total']));
+              const qt = parseNum(pickVal(r, ['quantity', 'qty', 'total qty', 'lc qty']));
+
+              let unit = String(pickVal(r, ['unit', 'company'])).trim().toUpperCase();
+              if (!['NZTL', 'NZAL', 'NZDY'].includes(unit)) unit = defaultUnit;
+
+              const ap = apRaw || lastValidApplicant || 'Unknown Buyer';
+              const isSister = /nz fabrics|nz denim|nz tex|sister/i.test(ap);
+
+              sheetCount++;
+              sheetVal += tv;
+              parsedRows.push({
+                u: unit, sl, isPrimaryLC: isNewLC,
+                lc: lcRaw || lastValidLC || '—', pi: pi || '—', ap,
+                bt: isSister ? 'Sister Concern' : 'External Buyer',
+                bk: bkRaw || lastValidBank || 'Unknown Bank',
+                mp: mpRaw || lastValidMkt || 'Unassigned',
+                ld: (ldRaw && ldRaw !== '—') ? ldRaw : lastValidLcDate,
+                sd: formatExcelDate(pickVal(r, ['shipment date', 'ship date'])),
+                ed: formatExcelDate(pickVal(r, ['expiry date', 'exp date'])),
+                lv, av, tv, qt, up: qt > 0 ? tv / qt : 0
+              });
+            }
+            if (sheetCount > 0) sheetSummaries.push(`${sheetName}: ${sheetUniqueLCs} LCs (${fmtCompactMoney(sheetVal)})`);
+          });
+
+          if (!parsedRows.length) return showToast('No valid LC rows found in Excel.');
+          RAW_DATA = parsedRows;
+          initDropdowns();
+          applyFilters();
+          showToast(`Loaded ${fmtNum(RAW_DATA.length)} rows across ${sheetSummaries.length} sheet(s)`);
+        } catch (err) {
+          showToast('Error reading Excel: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function initDropdowns() {
+      const mktSet = new Set(), bankSet = new Set(), buyerSet = new Set();
+      RAW_DATA.forEach(r => { if (r.mp) mktSet.add(r.mp); if (r.bk) bankSet.add(r.bk); if (r.ap) buyerSet.add(r.ap); });
+      const fill = (id, label, set) => {
+        const el = document.getElementById(id);
+        el.innerHTML = `<option value="ALL">${label}</option>`;
+        Array.from(set).sort().forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; el.appendChild(o); });
+      };
+      fill('filterMarketing', 'All Marketing Persons', mktSet);
+      fill('filterBank', 'All Issuing Banks', bankSet);
+      fill('filterBuyer', 'All Buyers / Applicants', buyerSet);
+    }
+
+    function updateBuyerDropdownByUnit() {
+      const u = document.getElementById('filterUnit').value;
+      const el = document.getElementById('filterBuyer');
+      const cur = el.value;
+      const set = new Set();
+      RAW_DATA.forEach(r => { if ((u === 'ALL' || r.u === u) && r.ap) set.add(r.ap); });
+      el.innerHTML = '<option value="ALL">All Buyers / Applicants</option>';
+      Array.from(set).sort().forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; el.appendChild(o); });
+      el.value = (cur !== 'ALL' && set.has(cur)) ? cur : 'ALL';
+    }
+
+    function onUnitChange() { updateBuyerDropdownByUnit(); applyFilters(); }
+
+    function applyFilters() {
+      const u = document.getElementById('filterUnit').value;
+      const bt = document.getElementById('filterBuyerType').value;
+      const mp = document.getElementById('filterMarketing').value;
+      const bk = document.getElementById('filterBank').value;
+      const by = document.getElementById('filterBuyer').value;
+      const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+      filteredData = RAW_DATA.filter(r => {
+        if (u !== 'ALL' && r.u !== u) return false;
+        if (bt !== 'ALL' && r.bt !== bt) return false;
+        if (mp !== 'ALL' && r.mp !== mp) return false;
+        if (bk !== 'ALL' && r.bk !== bk) return false;
+        if (by !== 'ALL' && r.ap !== by) return false;
+        if (q && !(r.lc + ' ' + r.pi + ' ' + r.ap + ' ' + r.bk + ' ' + r.mp).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      updateKPIs();
+      renderCharts();
+      renderBuyersAndMarketing();
+    }
+
+    function resetFilters() {
+      ['filterUnit','filterBuyerType','filterMarketing','filterBank'].forEach(id => document.getElementById(id).value = 'ALL');
+      updateBuyerDropdownByUnit();
+      document.getElementById('filterBuyer').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      applyFilters();
+    }
+
+    function updateKPIs() {
+      const primaryCount = filteredData.filter(r => r.isPrimaryLC !== false).length;
+      let val = 0, amd = 0, amdCnt = 0;
+      const uCounts = { NZTL: 0, NZAL: 0, NZDY: 0 };
+      const salesMap = {}, buyerMap = {}, extSet = new Set(), sisSet = new Set();
+
+      filteredData.forEach(r => {
+        val += r.tv; amd += r.av; if (r.av !== 0) amdCnt++;
+        if (uCounts[r.u] !== undefined && r.isPrimaryLC !== false) uCounts[r.u]++;
+        if (!salesMap[r.mp]) salesMap[r.mp] = { val: 0, cnt: 0 };
+        salesMap[r.mp].val += r.tv; if (r.isPrimaryLC !== false) salesMap[r.mp].cnt++;
+        if (!buyerMap[r.ap]) buyerMap[r.ap] = { val: 0, cnt: 0 };
+        buyerMap[r.ap].val += r.tv; if (r.isPrimaryLC !== false) buyerMap[r.ap].cnt++;
+        if (r.ap) (r.bt === 'Sister Concern' ? sisSet : extSet).add(r.ap);
+      });
+
+      const topSales = Object.entries(salesMap).sort((a, b) => b[1].val - a[1].val)[0];
+      const topBuyer = Object.entries(buyerMap).sort((a, b) => b[1].val - a[1].val)[0];
+
+      document.getElementById('kpiCount').textContent = fmtNum(primaryCount);
+      document.getElementById('kpiUnitSplit').textContent = `NZTL: ${uCounts.NZTL} | NZAL: ${uCounts.NZAL} | NZDY: ${uCounts.NZDY}`;
+      document.getElementById('kpiValue').textContent = fmtCompactMoney(val);
+      const avgEl = document.getElementById('kpiAvgSize');
+      avgEl.textContent = fmtMoney(val);
+      avgEl.title = `Exact Total: ${fmtMoney(val)} | Avg LC: ${fmtCompactMoney(primaryCount ? val / primaryCount : 0)}`;
+      document.getElementById('kpiActiveBuyers').textContent = fmtNum(Object.keys(buyerMap).length);
+      document.getElementById('kpiActiveBuyersSub').textContent = `${extSet.size} External | ${sisSet.size} Sister`;
+      document.getElementById('kpiAmd').textContent = fmtCompactMoney(amd);
+      document.getElementById('kpiAmdCount').textContent = `${amdCnt} Amended LCs`;
+
+      document.getElementById('kpiTopSales').textContent = topSales ? topSales[0] : '—';
+      document.getElementById('kpiTopSalesSub').textContent = topSales ? `${fmtCompactMoney(topSales[1].val)} (${topSales[1].cnt} LCs)` : '$0 (0 LCs)';
+      document.getElementById('kpiTopBuyer').textContent = topBuyer ? topBuyer[0] : '—';
+      document.getElementById('kpiTopBuyerSub').textContent = topBuyer ? `${fmtCompactMoney(topBuyer[1].val)} (${topBuyer[1].cnt} LCs)` : '$0 (0 LCs)';
+    }
+
+    function renderCharts() {
+      const ALL_MONTH_KEYS = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
+      const MONTH_LABELS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const monthMap = {}, monthCntMap = {};
+      ALL_MONTH_KEYS.forEach(k => { monthMap[k] = 0; monthCntMap[k] = 0; });
+      const unitVals = { NZTL: 0, NZAL: 0, NZDY: 0 }, mktVals = {}, bankVals = {};
+
+      filteredData.forEach(r => {
+        const mKey = (r.ld && r.ld.length >= 7) ? r.ld.slice(0, 7) : 'Unknown';
+        if (monthMap[mKey] !== undefined) { monthMap[mKey] += r.tv; if (r.isPrimaryLC !== false) monthCntMap[mKey]++; }
+        if (unitVals[r.u] !== undefined) unitVals[r.u] += r.tv;
+        const mktKey = isOthersMkt(r.mp) ? 'Others' : r.mp;
+        mktVals[mktKey] = (mktVals[mktKey] || 0) + r.tv;
+        bankVals[r.bk] = (bankVals[r.bk] || 0) + r.tv;
+      });
+
+      const monthlyValues = ALL_MONTH_KEYS.map(m => monthMap[m]);
+      const monthlyCounts = ALL_MONTH_KEYS.map(m => monthCntMap[m]);
+
+      const barValueLabelsPlugin = {
+        id: 'barValueLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          ctx.save(); ctx.font = '600 10px Inter, sans-serif'; ctx.fillStyle = '#991b1b'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          chart.getDatasetMeta(0).data.forEach((bar, idx) => { if (monthlyValues[idx] > 0) ctx.fillText(fmtCompactMoney(monthlyValues[idx]), bar.x, bar.y - 4); });
+          ctx.restore();
+        }
+      };
+
+      if (charts.monthly) charts.monthly.destroy();
+      charts.monthly = new Chart(document.getElementById('chartMonthly'), {
+        type: 'bar',
+        data: { labels: MONTH_LABELS, datasets: [{ label: 'LC Value ($)', data: monthlyValues, backgroundColor: monthlyValues.map(v => v > 0 ? '#b91c1c' : '#e2e8f0'), borderRadius: 6, maxBarThickness: 38 }] },
+        plugins: [barValueLabelsPlugin],
+        options: {
+          responsive: true, maintainAspectRatio: false, layout: { padding: { top: 20 } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { title: i => `${i[0].label} 2026`, label: c => [` Total Value: ${fmtMoney(monthlyValues[c.dataIndex])}`, ` Total LCs: ${fmtNum(monthlyCounts[c.dataIndex])}`] } } },
+          scales: { y: { beginAtZero: true, ticks: { callback: v => fmtCompactMoney(v) } } }
+        }
+      });
+
+      if (charts.unit) charts.unit.destroy();
+      charts.unit = new Chart(document.getElementById('chartUnit'), {
+        type: 'doughnut',
+        data: { labels: ['NZTL','NZAL','NZDY'], datasets: [{ data: [unitVals.NZTL, unitVals.NZAL, unitVals.NZDY], backgroundColor: ['#b91c1c','#6b7280','#111827'] }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      });
+
+      const mktSorted = Object.entries(mktVals).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      if (charts.marketing) charts.marketing.destroy();
+      charts.marketing = new Chart(document.getElementById('chartMarketing'), {
+        type: 'bar',
+        data: { labels: mktSorted.map(x => x[0]), datasets: [{ label: 'Value ($)', data: mktSorted.map(x => x[1]), backgroundColor: '#b91c1c', borderRadius: 6 }] },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+          onClick: (evt, els) => { if (els.length && mktSorted[els[0].index][0] === 'Others') openOthersModal(); },
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } } }
+        }
+      });
+
+      const bankSorted = Object.entries(bankVals).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      if (charts.bank) charts.bank.destroy();
+      charts.bank = new Chart(document.getElementById('chartBank'), {
+        type: 'bar',
+        data: { labels: bankSorted.map(x => x[0]), datasets: [{ label: 'Value ($)', data: bankSorted.map(x => x[1]), backgroundColor: '#4b5563', borderRadius: 6 }] },
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } } } }
+      });
+    }
+
+    function renderBuyersAndMarketing() {
+      const bMap = {}, mMap = {};
+      filteredData.forEach(r => {
+        if (!bMap[r.ap]) bMap[r.ap] = { name: r.ap, cnt: 0, val: 0 };
+        if (r.isPrimaryLC !== false) bMap[r.ap].cnt++; bMap[r.ap].val += r.tv;
+        if (!mMap[r.mp]) mMap[r.mp] = { name: r.mp, cnt: 0, val: 0 };
+        if (r.isPrimaryLC !== false) mMap[r.mp].cnt++; mMap[r.mp].val += r.tv;
+      });
+      const buyers = Object.values(bMap).sort((a, b) => b.val - a.val);
+      document.getElementById('buyerCountLabel').textContent = `${buyers.length} Buyers`;
+      document.getElementById('buyerTableBody').innerHTML = buyers.map((b, i) => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${b.name}</td><td class="px-3 py-2.5 text-center">${fmtNum(b.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(b.val)}</td></tr>`).join('');
+
+      const mkts = Object.values(mMap).sort((a, b) => b.val - a.val);
+      const regularMkts = mkts.filter(m => !isOthersMkt(m.name));
+      const othersMkts = mkts.filter(m => isOthersMkt(m.name));
+      const othersSummary = othersMkts.reduce((acc, m) => { acc.cnt += m.cnt; acc.val += m.val; return acc; }, { name: 'Others', cnt: 0, val: 0, isOthersGroup: true });
+      const displayMkts = othersMkts.length ? [...regularMkts, othersSummary].sort((a, b) => b.val - a.val) : regularMkts;
+
+      document.getElementById('mktTableBody').innerHTML = displayMkts.map((m, i) => {
+        if (m.isOthersGroup) {
+          const row = `<tr onclick="toggleOthersRow()" class="bg-slate-50 hover:bg-red-50/60 cursor-pointer"><td class="px-3 py-2.5 text-center text-slate-400">${i+1}</td><td class="px-3 py-2.5 font-bold text-red-700">${othersExpanded ? '▾' : '▸'} Others (${othersMkts.length})</td><td class="px-3 py-2.5 text-center font-semibold">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
+          if (!othersExpanded) return row;
+          return row + othersMkts.map(sub => `<tr class="bg-slate-50/60"><td class="px-3 py-2 text-center text-slate-300">·</td><td class="pl-7 pr-3 py-2 text-slate-700">↳ ${sub.name}</td><td class="px-3 py-2 text-center">${fmtNum(sub.cnt)}</td><td class="px-3 py-2 text-right text-emerald-700">${fmtMoney(sub.val)}</td></tr>`).join('');
+        }
+        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${m.name}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
+      }).join('');
+    }
+
+    function buildReportSummaryText() {
+      let val = 0, qty = 0, amd = 0;
+      const primaryCount = filteredData.filter(r => r.isPrimaryLC !== false).length;
+      filteredData.forEach(r => { val += r.tv; qty += r.qt; amd += r.av; });
+      return `📊 NZ TEX GROUP — LC STATEMENT 2026\n• Total LCs: ${fmtNum(primaryCount)}\n• Total LC Value: ${fmtMoney(val)}\n• Total Quantity: ${fmtNum(qty)}\n• Net Amendments: ${fmtMoney(amd)}`;
+    }
+
+    function openShareModal() { document.getElementById('shareSummaryText').value = buildReportSummaryText(); document.getElementById('shareModal').classList.remove('hidden'); }
+    function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
+    function copyShareSummary() { const ta = document.getElementById('shareSummaryText'); ta.select(); document.execCommand('copy'); showToast('Summary copied!'); }
+
+    function buildShareableURL() {
+      const url = new URL(window.location.href);
+      const params = new URLSearchParams();
+      const map = { unit: 'filterUnit', type: 'filterBuyerType', mkt: 'filterMarketing', bank: 'filterBank', buyer: 'filterBuyer' };
+      Object.entries(map).forEach(([k, id]) => { const v = document.getElementById(id).value; if (v !== 'ALL') params.set(k, v); });
+      const q = document.getElementById('filterSearch').value.trim();
+      if (q) params.set('q', q);
+      url.search = params.toString();
+      return url.toString();
+    }
+
+    function applyFiltersFromURL() {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get('unit')) document.getElementById('filterUnit').value = p.get('unit');
+      if (p.get('type')) document.getElementById('filterBuyerType').value = p.get('type');
+      updateBuyerDropdownByUnit();
+      if (p.get('mkt')) document.getElementById('filterMarketing').value = p.get('mkt');
+      if (p.get('bank')) document.getElementById('filterBank').value = p.get('bank');
+      if (p.get('buyer')) document.getElementById('filterBuyer').value = p.get('buyer');
+      if (p.get('q')) document.getElementById('filterSearch').value = p.get('q');
+    }
+
+    function copyShareLink() {
+      const inp = document.createElement('input');
+      inp.value = buildShareableURL();
+      document.body.appendChild(inp); inp.select(); document.execCommand('copy'); document.body.removeChild(inp);
+      showToast('Filter link copied!');
+    }
+
+    function shareViaWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('shareSummaryText').value)}`, '_blank'); }
+    function shareViaEmail() { window.open(`mailto:?subject=${encodeURIComponent('NZ Tex Group — LC Statement 2026')}&body=${encodeURIComponent(document.getElementById('shareSummaryText').value)}`, '_blank'); }
+    function printReportPDF() { closeShareModal(); setTimeout(() => window.print(), 200); }
+
+    function downloadStandaloneHTML() {
+      closeShareModal();
+      const clone = document.documentElement.cloneNode(true);
+      ['#headerActionButtons','#shareModal','#toastBanner'].forEach(sel => { const el = clone.querySelector(sel); if (el) el.remove(); });
+      const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML.replace(/let RAW_DATA = \[[\s\S]*?\];/, `let RAW_DATA = ${JSON.stringify(RAW_DATA)};`);
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'NZ_Tex_Group_LC_Dashboard_Shared.html'; a.click();
+      showToast('Self-contained HTML downloaded!');
+    }
+
+    function exportFilteredCSV() {
+      const headers = ['Unit','LC Number','PI No','Applicant Name','Buyer Category','Bank','Marketing Person','LC Date','Total Value','Quantity'];
+      const rows = filteredData.map(r => [r.u,r.lc,r.pi,`"${(r.ap||'').replace(/"/g,'""')}"`,r.bt,`"${(r.bk||'').replace(/"/g,'""')}"`,`"${(r.mp||'').replace(/"/g,'""')}"`,r.ld,r.tv,r.qt].join(','));
+      const blob = new Blob([[headers.join(','),...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'NZ_Tex_Group_Filtered_LC_Register.csv'; a.click();
+      showToast(`Exported ${filteredData.length} rows to CSV`);
+    }
+
+    function showToast(msg) {
+      const b = document.getElementById('toastBanner'), t = document.getElementById('toastText');
+      if (!b || !t) return;
+      t.textContent = msg; b.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => b.classList.add('hidden'), 3000);
+    }
+
+    window.onload = function() { initDropdowns(); applyFiltersFromURL(); applyFilters(); };
+  </script>
+</body>
+</html>
