@@ -788,13 +788,59 @@
       if (p.get('bank')) document.getElementById('filterBank').value = p.get('bank');
       if (p.get('buyer')) document.getElementById('filterBuyer').value = p.get('buyer');
       if (p.get('q')) document.getElementById('filterSearch').value = p.get('q');
+
+      // Restore full dataset from URL hash if shared with #data=
+      const hash = window.location.hash || '';
+      const match = hash.match(/data=([^&]+)/);
+      if (match && match[1]) {
+        try {
+          const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
+          const parsed = JSON.parse(jsonStr);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            RAW_DATA = parsed;
+            initDropdowns();
+            showToast(`Loaded ${fmtNum(RAW_DATA.length)} shared rows from link`);
+          }
+        } catch (err) {
+          showToast('Could not decode shared link data.');
+        }
+      }
+    }
+
+    function encodeDatasetForHash(rows) {
+      try {
+        const jsonStr = JSON.stringify(rows);
+        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+        return encodeURIComponent(b64);
+      } catch (err) {
+        return null;
+      }
     }
 
     function copyShareLink() {
-      const inp = document.createElement('input');
-      inp.value = buildShareableURL();
-      document.body.appendChild(inp); inp.select(); document.execCommand('copy'); document.body.removeChild(inp);
-      showToast('Filter link copied!');
+      const baseUrl = buildShareableURL().split('#')[0];
+      const encoded = encodeDatasetForHash(RAW_DATA);
+
+      let finalUrl = baseUrl;
+      if (encoded) {
+        finalUrl = `${baseUrl}#data=${encoded}`;
+        const inp = document.createElement('input');
+        inp.value = finalUrl;
+        document.body.appendChild(inp);
+        inp.select();
+        document.execCommand('copy');
+        document.body.removeChild(inp);
+        const kb = Math.round(finalUrl.length / 1024);
+        showToast(`Full link copied (${fmtNum(RAW_DATA.length)} rows, ~${kb} KB) — paste into your shortener.`);
+      } else {
+        const inp = document.createElement('input');
+        inp.value = baseUrl;
+        document.body.appendChildChild(inp);
+        inp.select();
+        document.execCommand('copy');
+        document.body.removeChild(inp);
+        showToast('Could not encode dataset — copied filter link instead.');
+      }
     }
 
     function shareViaWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('shareSummaryText').value)}`, '_blank'); }
