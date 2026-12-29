@@ -832,31 +832,32 @@
       let val = 0, amd = 0, amdCnt = 0;
       const primaryCount = filteredData.filter(r => r.isPrimaryLC !== false).length;
       const unitMap = {
-        NZTL: { cnt: 0, val: 0 },
-        NZAL: { cnt: 0, val: 0 },
-        NZDY: { cnt: 0, val: 0 }
+        NZTL: { cnt: 0, val: 0, buyers: {}, mkts: {} },
+        NZAL: { cnt: 0, val: 0, buyers: {}, mkts: {} },
+        NZDY: { cnt: 0, val: 0, buyers: {}, mkts: {} }
       };
       const extSet = new Set(), sisSet = new Set();
-      const buyerMap = {}, mktMap = {};
 
       filteredData.forEach(r => {
         val += r.tv;
         amd += r.av;
         if (r.av !== 0) amdCnt++;
-        if (unitMap[r.u]) {
-          if (r.isPrimaryLC !== false) unitMap[r.u].cnt++;
-          unitMap[r.u].val += r.tv;
+        if (r.ap) (r.bt === 'Sister Concern' ? sisSet : extSet).add(r.ap);
+
+        const uBucket = unitMap[r.u];
+        if (uBucket) {
+          if (r.isPrimaryLC !== false) uBucket.cnt++;
+          uBucket.val += r.tv;
+          if (r.ap) {
+            if (!uBucket.buyers[r.ap]) uBucket.buyers[r.ap] = { name: r.ap, cnt: 0, val: 0 };
+            if (r.isPrimaryLC !== false) uBucket.buyers[r.ap].cnt++;
+            uBucket.buyers[r.ap].val += r.tv;
+          }
+          const mktKey = isOthersMkt(r.mp) ? 'Others' : r.mp;
+          if (!uBucket.mkts[mktKey]) uBucket.mkts[mktKey] = { name: mktKey, cnt: 0, val: 0 };
+          if (r.isPrimaryLC !== false) uBucket.mkts[mktKey].cnt++;
+          uBucket.mkts[mktKey].val += r.tv;
         }
-        if (r.ap) {
-          (r.bt === 'Sister Concern' ? sisSet : extSet).add(r.ap);
-          if (!buyerMap[r.ap]) buyerMap[r.ap] = { name: r.ap, cnt: 0, val: 0 };
-          if (r.isPrimaryLC !== false) buyerMap[r.ap].cnt++;
-          buyerMap[r.ap].val += r.tv;
-        }
-        const mktKey = isOthersMkt(r.mp) ? 'Others' : r.mp;
-        if (!mktMap[mktKey]) mktMap[mktKey] = { name: mktKey, cnt: 0, val: 0 };
-        if (r.isPrimaryLC !== false) mktMap[mktKey].cnt++;
-        mktMap[mktKey].val += r.tv;
       });
 
       const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -881,22 +882,27 @@
         });
       }
 
-      if (mode === 'detailed') {
-        const topMkts = Object.values(mktMap).sort((a, b) => b.val - a.val).slice(0, 7);
-        if (topMkts.length) {
-          lines.push(``, `━━━ TOP ${topMkts.length} MARKETING ━━━`);
-          topMkts.forEach((m, idx) => {
-            lines.push(`${idx + 1}. ${m.name} — ${fmtCompactMoney(m.val)} (${fmtNum(m.cnt)} LCs)`);
-          });
-        }
+      if (mode === 'detailed' && activeUnits.length) {
+        activeUnits.forEach(([uName, u]) => {
+          const pct = val ? ((u.val / val) * 100).toFixed(1) : '0.0';
+          lines.push(``, `━━━ ${uName} (${fmtNum(u.cnt)} LCs | ${fmtCompactMoney(u.val)} | ${pct}%) ━━━`);
 
-        const topBuyers = Object.values(buyerMap).sort((a, b) => b.val - a.val).slice(0, 7);
-        if (topBuyers.length) {
-          lines.push(``, `━━━ TOP ${topBuyers.length} BUYERS ━━━`);
-          topBuyers.forEach((b, idx) => {
-            lines.push(`${idx + 1}. ${b.name} — ${fmtCompactMoney(b.val)} (${fmtNum(b.cnt)} LCs)`);
-          });
-        }
+          const topMkts = Object.values(u.mkts).sort((a, b) => b.val - a.val).slice(0, 7);
+          if (topMkts.length) {
+            lines.push(`Top ${topMkts.length} Marketing:`);
+            topMkts.forEach((m, idx) => {
+              lines.push(`${idx + 1}. ${m.name} — ${fmtCompactMoney(m.val)} (${fmtNum(m.cnt)} LCs)`);
+            });
+          }
+
+          const topBuyers = Object.values(u.buyers).sort((a, b) => b.val - a.val).slice(0, 7);
+          if (topBuyers.length) {
+            lines.push(`Top ${topBuyers.length} Buyers:`);
+            topBuyers.forEach((b, idx) => {
+              lines.push(`${idx + 1}. ${b.name} — ${fmtCompactMoney(b.val)} (${fmtNum(b.cnt)} LCs)`);
+            });
+          }
+        });
       }
 
       return lines.join('\n');
