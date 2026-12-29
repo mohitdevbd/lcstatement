@@ -22,29 +22,31 @@
 
     .mini-bar-bg { width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
     .mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+    .print-only { display: none; }
 
     @media print {
-      @page { size: A4 portrait; margin: 8mm; }
+      @page { size: A4 portrait; margin: 10mm; }
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print { display: none !important; }
+      .print-only { display: block !important; }
       body { background: #ffffff !important; color: #0f172a !important; }
       header { position: static !important; background: #ffffff !important; color: #0f172a !important; box-shadow: none !important; border-bottom: 2px solid #b91c1c !important; }
       header > div { max-width: 100% !important; padding: 6px 0 !important; }
-      header h1 { color: #0f172a !important; font-size: 16px !important; }
+      header h1 { color: #0f172a !important; font-size: 18px !important; }
       header #subHeaderInfo { color: #475569 !important; }
-      main { max-width: 100% !important; padding: 10px 0 0 0 !important; }
-      main > * + * { margin-top: 10px !important; }
+      main { max-width: 100% !important; padding: 12px 0 0 0 !important; }
+      main > * + * { margin-top: 12px !important; }
       .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; border-radius: 10px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
-      .print-kpi-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
-      .print-kpi-grid .kpi-card { padding: 8px 10px !important; }
-      .print-kpi-grid .kpi-card p:nth-child(2) { font-size: 16px !important; line-height: 1.25 !important; }
-      #view-overview > * + * { margin-top: 10px !important; }
-      .print-chart-row-1 { display: grid !important; grid-template-columns: 2fr 1fr !important; gap: 10px !important; }
-      .print-chart-row-2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
-      .print-chart-card { padding: 10px 12px !important; }
-      .print-chart-box { height: 225px !important; position: relative !important; width: 100% !important; }
-      .print-chart-box canvas { max-width: 100% !important; max-height: 100% !important; }
-      footer { max-width: 100% !important; padding: 8px 0 0 0 !important; margin-top: 8px !important; font-size: 10px !important; }
+      .print-kpi-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+      .print-kpi-grid .kpi-card { padding: 10px 12px !important; }
+      .print-kpi-grid .kpi-card p:nth-child(2) { font-size: 17px !important; line-height: 1.25 !important; }
+      #view-overview { display: none !important; }
+      #view-buyers { display: block !important; }
+      .print-mkt-card { width: 100% !important; overflow: visible !important; }
+      .print-mkt-scroll { max-height: none !important; overflow: visible !important; }
+      .print-mkt-card table thead { background-color: #1e293b !important; color: #ffffff !important; }
+      .print-mkt-card table th, .print-mkt-card table td { padding: 7px 10px !important; font-size: 12px !important; }
+      footer { max-width: 100% !important; padding: 10px 0 0 0 !important; margin-top: 12px !important; font-size: 10px !important; }
     }
   </style>
 </head>
@@ -153,6 +155,7 @@
         <div>
           <h1 class="text-base sm:text-xl font-bold tracking-tight">LC Statement 2026</h1>
           <p id="subHeaderInfo" class="text-xs text-slate-400 mt-0.5">NZTL • NZAL • NZDY</p>
+          <p id="printScopeInfo" class="print-only text-[11px] font-medium text-slate-600 mt-0.5"></p>
         </div>
       </div>
       <div class="no-print flex flex-wrap items-center gap-2">
@@ -330,7 +333,7 @@
 
     <!-- TAB 2: BUYER & MARKETING LEADERBOARD -->
     <div id="view-buyers" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="card overflow-hidden">
+      <div class="no-print card overflow-hidden">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800">Top Buyers / Applicants Ranking</h2>
           <span id="buyerCountLabel" class="text-xs text-slate-500">0 Buyers</span>
@@ -350,11 +353,12 @@
         </div>
       </div>
 
-      <div class="card overflow-hidden">
-        <div class="p-4 border-b border-slate-200">
+      <div class="card print-mkt-card overflow-hidden">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-800">Marketing Team Summary</h2>
+          <span id="mktSummaryScopeBadge" class="print-only text-[11px] font-medium text-slate-500"></span>
         </div>
-        <div class="overflow-x-auto max-h-[540px]">
+        <div class="overflow-x-auto max-h-[540px] print-mkt-scroll">
           <table class="min-w-full divide-y divide-slate-200 text-xs">
             <thead class="bg-slate-800 text-white sticky top-0">
               <tr>
@@ -365,6 +369,7 @@
               </tr>
             </thead>
             <tbody id="mktTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tfoot id="mktTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300"></tfoot>
           </table>
         </div>
       </div>
@@ -676,6 +681,12 @@
       });
       const emptyBanner = document.getElementById('emptyStateBanner');
       if (emptyBanner) emptyBanner.classList.toggle('hidden', RAW_DATA.length > 0);
+      const scopeStr = getActiveFilterScope();
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const printScopeEl = document.getElementById('printScopeInfo');
+      if (printScopeEl) printScopeEl.textContent = `Filter: ${scopeStr} • Date: ${dateStr}`;
+      const mktScopeBadge = document.getElementById('mktSummaryScopeBadge');
+      if (mktScopeBadge) mktScopeBadge.textContent = scopeStr;
       updateKPIs();
       renderCharts();
       renderBuyersAndMarketing();
@@ -825,6 +836,17 @@
             return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(m.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
           }).join('')
         : '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">No data loaded. Upload an Excel file (.xlsx) to view marketing summary.</td></tr>';
+
+      const mktFoot = document.getElementById('mktTableFoot');
+      if (mktFoot) {
+        if (displayMkts.length) {
+          const totalMktLCs = displayMkts.reduce((s, m) => s + m.cnt, 0);
+          const totalMktVal = displayMkts.reduce((s, m) => s + m.val, 0);
+          mktFoot.innerHTML = `<tr><td class="px-3 py-2.5 text-center">—</td><td class="px-3 py-2.5 text-left">Grand Total</td><td class="px-3 py-2.5 text-center">${fmtNum(totalMktLCs)}</td><td class="px-3 py-2.5 text-right text-emerald-800">${fmtMoney(totalMktVal)}</td></tr>`;
+        } else {
+          mktFoot.innerHTML = '';
+        }
+      }
     }
 
     let shareSummaryMode = 'detailed';
@@ -1130,11 +1152,7 @@
     }
     function printReportPDF() {
       closeShareModal();
-      switchTab('overview');
-      setTimeout(() => {
-        Object.values(charts).forEach(c => { if (c) c.resize(); });
-        window.print();
-      }, 250);
+      setTimeout(() => { window.print(); }, 200);
     }
 
     window.addEventListener('beforeprint', () => {
