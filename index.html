@@ -862,13 +862,14 @@
 
       const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
       const scopeStr = getActiveFilterScope();
+      const fmtVal = mode === 'detailed' ? fmtMoney : fmtCompactMoney;
       const lines = [
         `📊 NZ TEX GROUP — LC STATEMENT 2026`,
         `📅 Date: ${dateStr} | Scope: ${scopeStr}`,
         ``,
         `━━━ EXECUTIVE SUMMARY ━━━`,
         `• Total LCs: ${fmtNum(primaryCount)}`,
-        `• Total LC Value: ${fmtMoney(val)} (${fmtCompactMoney(val)})`,
+        `• Total LC Value: ${mode === 'detailed' ? fmtMoney(val) : `${fmtMoney(val)} (${fmtCompactMoney(val)})`}`,
         `• Net Amendments: ${fmtMoney(amd)} (${fmtNum(amdCnt)} Amended)`,
         `• Active Buyers: ${fmtNum(extSet.size + sisSet.size)} (${extSet.size} External | ${sisSet.size} Sister)`
       ];
@@ -878,20 +879,20 @@
         lines.push(``, `━━━ UNIT-WISE BREAKDOWN ━━━`);
         activeUnits.forEach(([uName, u]) => {
           const pct = val ? ((u.val / val) * 100).toFixed(1) : '0.0';
-          lines.push(`• ${uName}: ${fmtNum(u.cnt)} LCs | ${fmtCompactMoney(u.val)} (${pct}%)`);
+          lines.push(`• ${uName}: ${fmtNum(u.cnt)} LCs | ${fmtVal(u.val)} (${pct}%)`);
         });
       }
 
       if (mode === 'detailed' && activeUnits.length) {
         activeUnits.forEach(([uName, u]) => {
           const pct = val ? ((u.val / val) * 100).toFixed(1) : '0.0';
-          lines.push(``, `━━━ ${uName} (${fmtNum(u.cnt)} LCs | ${fmtCompactMoney(u.val)} | ${pct}%) ━━━`);
+          lines.push(``, `━━━ ${uName} (${fmtNum(u.cnt)} LCs | ${fmtMoney(u.val)} | ${pct}%) ━━━`);
 
           const topMkts = Object.values(u.mkts).sort((a, b) => b.val - a.val).slice(0, 7);
           if (topMkts.length) {
             lines.push(`Top ${topMkts.length} Marketing:`);
             topMkts.forEach((m, idx) => {
-              lines.push(`${idx + 1}. ${m.name} — ${fmtCompactMoney(m.val)} (${fmtNum(m.cnt)} LCs)`);
+              lines.push(`${idx + 1}. ${m.name} — ${fmtMoney(m.val)} (${fmtNum(m.cnt)} LCs)`);
             });
           }
 
@@ -899,7 +900,7 @@
           if (topBuyers.length) {
             lines.push(`Top ${topBuyers.length} Buyers:`);
             topBuyers.forEach((b, idx) => {
-              lines.push(`${idx + 1}. ${b.name} — ${fmtCompactMoney(b.val)} (${fmtNum(b.cnt)} LCs)`);
+              lines.push(`${idx + 1}. ${b.name} — ${fmtMoney(b.val)} (${fmtNum(b.cnt)} LCs)`);
             });
           }
         });
