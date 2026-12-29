@@ -31,6 +31,9 @@ export default async function handler(req, res) {
       if (!Array.isArray(rows) || rows.length === 0) {
         return res.status(400).json({ error: 'Invalid or empty dataset.' });
       }
+      if (rows.length > 25000) {
+        return res.status(413).json({ error: 'Dataset exceeds maximum limit of 25,000 rows.' });
+      }
 
       const id = crypto.randomBytes(6).toString('base64url');
       const pathname = `shares/${id}.json`;

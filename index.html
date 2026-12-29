@@ -131,20 +131,22 @@
           <p id="subHeaderInfo" class="text-xs text-slate-400 mt-0.5">NZTL • NZAL • NZDY</p>
         </div>
       </div>
-      <div id="headerActionButtons" class="no-print flex flex-wrap items-center gap-2">
-        <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-          Load Excel (.xlsx)
-          <input type="file" id="excelUploadInput" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" class="hidden" />
-        </label>
-        <button onclick="openShareModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
-          Share Report
-        </button>
-        <button onclick="exportFilteredCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          Export CSV
-        </button>
+      <div class="no-print flex flex-wrap items-center gap-2">
+        <div id="headerActionButtons" class="flex flex-wrap items-center gap-2">
+          <label class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Load Excel (.xlsx)
+            <input type="file" id="excelUploadInput" accept=".xlsx,.xls" onchange="handleExcelUpload(event)" class="hidden" />
+          </label>
+          <button onclick="openShareModal()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            Share Report
+          </button>
+          <button onclick="exportFilteredCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Export CSV
+          </button>
+        </div>
         <button onclick="resetFilters()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-3 py-2 rounded-lg transition cursor-pointer">
           Reset
         </button>
@@ -444,11 +446,24 @@
       return '$' + val.toFixed(0);
     }
 
+    function cleanStr(v) {
+      return String(v ?? '').replace(/\s+/g, ' ').trim();
+    }
+
     function parseNum(v) {
       if (typeof v === 'number') return isNaN(v) ? 0 : v;
-      if (!v) return 0;
-      const num = parseFloat(String(v).replace(/[^0-9.-]/g, ''));
-      return isNaN(num) ? 0 : num;
+      if (v === null || v === undefined) return 0;
+      const str = String(v).trim();
+      if (!str || /^[\$\s\-–—]+$/.test(str)) return 0;
+      // Handle multi-value cells like "$15250 $22500" or "$11,200.00\n$3,100.00"
+      const parts = str.split(/[\n\r]+|(?<=\d)\s+(?=\$|\(|\-|\d)/).map(s => s.trim()).filter(Boolean);
+      if (parts.length > 1) {
+        return parts.reduce((sum, part) => sum + parseNum(part), 0);
+      }
+      const isAccountingNeg = /\([^)]*\d[^)]*\)/.test(str);
+      const num = parseFloat(str.replace(/[^0-9.-]/g, ''));
+      if (isNaN(num)) return 0;
+      return isAccountingNeg ? -Math.abs(num) : num;
     }
 
     function formatExcelDate(v) {
@@ -458,6 +473,22 @@
         if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
       }
       const str = String(v).trim();
+      // Match Bangladesh DD.MM.YY, DD-MM-YY, DD/MM/YY, DD.MM.YYYY
+      const dmy = str.match(/^(\d{1,2})[.\-\/](\d{1,2})[.\-\/](\d{2,4})$/);
+      if (dmy) {
+        const dd = parseInt(dmy[1], 10);
+        const mm = parseInt(dmy[2], 10);
+        let yy = parseInt(dmy[3], 10);
+        if (yy < 100) yy += 2000;
+        if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+          return `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+        }
+      }
+      // Match ISO YYYY-MM-DD
+      const iso = str.match(/^(\d{4})[.\-\/](\d{1,2})[.\-\/](\d{1,2})/);
+      if (iso) {
+        return `${iso[1]}-${String(iso[2]).padStart(2, '0')}-${String(iso[3]).padStart(2, '0')}`;
+      }
       const parsed = new Date(str);
       if (!isNaN(parsed.getTime()) && str.length >= 6) return parsed.toISOString().slice(0, 10);
       return str;
@@ -481,9 +512,11 @@
           let parsedRows = [];
           let sheetSummaries = [];
 
-          wb.SheetNames.forEach(sheetName => {
+          wb.SheetNames.forEach((sheetName, sheetIdx) => {
+            const sheetMeta = wb.Workbook?.Sheets?.[sheetIdx];
+            if (sheetMeta && sheetMeta.Hidden) return;
             const snUpper = sheetName.toUpperCase().trim();
-            if (['SUMMARY','OVERVIEW','PIVOT','REPORT','DASHBOARD','GRAPH','CHART','FABRIC','COPY','BACKUP'].some(k => snUpper.includes(k))) return;
+            if (['SUMMARY','OVERVIEW','PIVOT','REPORT','DASHBOARD','GRAPH','CHART','FABRIC','COPY','BACKUP','DATA'].some(k => snUpper.includes(k))) return;
 
             const ws = wb.Sheets[sheetName];
             const rawMatrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
@@ -492,7 +525,7 @@
             let headerRowIdx = 0;
             for (let i = 0; i < Math.min(20, rawMatrix.length); i++) {
               const rowCells = rawMatrix[i].map(c => String(c).toLowerCase().replace(/\s+/g, ' ').trim());
-              if (rowCells.some(c => c.includes('lc no')) && rowCells.some(c => c.includes('applicant') || c.includes('buyer') || c.includes('value'))) {
+              if (rowCells.some(c => c.includes('lc no') || c.includes('lc number') || c.includes('lc#')) && rowCells.some(c => c.includes('applicant') || c.includes('buyer') || c.includes('value'))) {
                 headerRowIdx = i;
                 break;
               }
@@ -511,10 +544,10 @@
               const r = { _rawArr: rowArr };
               headers.forEach((h, cIdx) => { if (h) r[h] = rowArr[cIdx] !== undefined ? rowArr[cIdx] : ''; });
 
-              const lcRaw = String(pickVal(r, ['lc no', 'lc no.', 'lc number', 'lc#', 'lc'])).trim();
-              const pi = String(pickVal(r, ['pi no', 'pi no.', 'pi number', 'pi#', 'pi'])).trim();
-              const apRaw = String(pickVal(r, ['applicant name', 'applicant', 'buyer', 'buyer name'])).trim();
-              const sl = String(pickVal(r, ['sl', 'sl.', 'sl no', 'sl no.', '#'])).trim();
+              const lcRaw = cleanStr(pickVal(r, ['lc no', 'lc no.', 'lc number', 'lc#', 'lc']));
+              const pi = cleanStr(pickVal(r, ['pi no', 'pi no.', 'pi number', 'pi#', 'pi']));
+              const apRaw = cleanStr(pickVal(r, ['applicant name', 'applicant', 'buyer', 'buyer name']));
+              const sl = cleanStr(pickVal(r, ['sl', 'sl.', 'sl no', 'sl no.', '#']));
 
               const allRowVals = Object.values(r).map(v => String(v).toLowerCase().trim());
               if (allRowVals.some(cell => /^(sub[\s-]*)?total|grand\s*total|g\.?\s*total|c\/f|b\/f/i.test(cell))) continue;
@@ -526,10 +559,10 @@
               if (lcRaw) lastValidLC = lcRaw;
               if (apRaw) lastValidApplicant = apRaw;
 
-              const bkRaw = String(pickVal(r, ['issuing bank', 'bank', 'bank name'])).trim().toUpperCase();
+              const bkRaw = cleanStr(pickVal(r, ['issuing bank', 'bank', 'bank name'])).toUpperCase();
               if (bkRaw) lastValidBank = bkRaw;
 
-              const mpRaw = String(pickVal(r, ['marketing person', 'marketing', 'merchandiser', 'sales person'])).trim();
+              const mpRaw = cleanStr(pickVal(r, ['marketing person', 'marketing', 'merchandiser', 'sales person']));
               if (mpRaw) lastValidMkt = mpRaw;
 
               const ldRaw = formatExcelDate(pickVal(r, ['lc date', 'issue date', 'date']));
@@ -537,10 +570,11 @@
 
               const lv = parseNum(pickVal(r, ['lc value', 'lc amount', 'amount', 'value']));
               const av = parseNum(pickVal(r, ['amd value', 'amendment value', 'amd', 'amendment']));
-              const tv = (rowArr[9] !== undefined && String(rowArr[9]).trim() !== '') ? parseNum(rowArr[9]) : parseNum(pickVal(r, ['total value', 'total lc value', 'total']));
+              const tvNamed = pickVal(r, ['total value', 'total lc value', 'total']);
+              const tv = (tvNamed !== '') ? parseNum(tvNamed) : ((rowArr[9] !== undefined && String(rowArr[9]).trim() !== '') ? parseNum(rowArr[9]) : (lv + av));
               const qt = parseNum(pickVal(r, ['quantity', 'qty', 'total qty', 'lc qty']));
 
-              let unit = String(pickVal(r, ['unit', 'company'])).trim().toUpperCase();
+              let unit = cleanStr(pickVal(r, ['unit', 'company'])).toUpperCase();
               if (!['NZTL', 'NZAL', 'NZDY'].includes(unit)) unit = defaultUnit;
 
               const ap = apRaw || lastValidApplicant || 'Unknown Buyer';
@@ -727,7 +761,7 @@
           indexAxis: 'y', responsive: true, maintainAspectRatio: false,
           onClick: (evt, els) => { if (els.length && mktSorted[els[0].index][0] === 'Others') openOthersModal(); },
           plugins: { legend: { display: false } },
-          scales: { x: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } } }
+          scales: { x: { ticks: { callback: v => fmtCompactMoney(v) } } }
         }
       });
 
@@ -736,7 +770,7 @@
       charts.bank = new Chart(document.getElementById('chartBank'), {
         type: 'bar',
         data: { labels: bankSorted.map(x => x[0]), datasets: [{ label: 'Value ($)', data: bankSorted.map(x => x[1]), backgroundColor: '#4b5563', borderRadius: 6 }] },
-        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { callback: v => '$' + (v / 1e6).toFixed(1) + 'M' } } } }
+        options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { callback: v => fmtCompactMoney(v) } } } }
       });
     }
 
@@ -893,37 +927,40 @@
       }
     }
 
-    async function copyShareLink() {
-      const btn = document.getElementById('copyShareLinkBtn');
+    async function getOrCreateShareUrl() {
+      let shareId = lastUploadedShareId;
+      if (!shareId) {
+        const resp = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ rows: RAW_DATA })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.id) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+        shareId = data.id;
+        lastUploadedShareId = shareId;
+      }
+      const finalUrl = buildShareableURL(shareId);
       const linkBox = document.getElementById('generatedShareLinkBox');
       const linkInput = document.getElementById('generatedShareLinkInput');
+      if (linkInput && linkBox) {
+        linkInput.value = finalUrl;
+        linkBox.classList.remove('hidden');
+      }
+      return finalUrl;
+    }
 
+    async function copyShareLink() {
+      const btn = document.getElementById('copyShareLinkBtn');
       if (btn) {
         btn.disabled = true;
         btn.querySelector('span').textContent = 'Saving...';
       }
 
       try {
-        let shareId = lastUploadedShareId;
-        if (!shareId) {
-          const resp = await fetch('/api/share', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ rows: RAW_DATA })
-          });
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || !data.id) {
-            throw new Error(data.error || `HTTP ${resp.status}`);
-          }
-          shareId = data.id;
-          lastUploadedShareId = shareId;
-        }
-
-        const finalUrl = buildShareableURL(shareId);
-        if (linkInput && linkBox) {
-          linkInput.value = finalUrl;
-          linkBox.classList.remove('hidden');
-        }
+        const finalUrl = await getOrCreateShareUrl();
         await copyTextToClipboard(finalUrl);
         showToast(`Short share link copied (${fmtNum(RAW_DATA.length)} rows)!`);
       } catch (err) {
@@ -936,8 +973,29 @@
       }
     }
 
-    function shareViaWhatsApp() { window.open(`https://wa.me/?text=${encodeURIComponent(document.getElementById('shareSummaryText').value)}`, '_blank'); }
-    function shareViaEmail() { window.open(`mailto:?subject=${encodeURIComponent('NZ Tex Group — LC Statement 2026')}&body=${encodeURIComponent(document.getElementById('shareSummaryText').value)}`, '_blank'); }
+    async function shareViaWhatsApp() {
+      let text = document.getElementById('shareSummaryText').value;
+      try {
+        showToast('Preparing share link...');
+        const url = await getOrCreateShareUrl();
+        text += `\n\n🔗 Interactive Dashboard: ${url}`;
+      } catch (err) {
+        // Fallback to summary only if API fails
+      }
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    async function shareViaEmail() {
+      let body = document.getElementById('shareSummaryText').value;
+      try {
+        showToast('Preparing share link...');
+        const url = await getOrCreateShareUrl();
+        body += `\n\nInteractive Dashboard: ${url}`;
+      } catch (err) {
+        // Fallback to summary only if API fails
+      }
+      window.open(`mailto:?subject=${encodeURIComponent('NZ Tex Group — LC Statement 2026')}&body=${encodeURIComponent(body)}`, '_blank');
+    }
     function printReportPDF() { closeShareModal(); setTimeout(() => window.print(), 200); }
 
     function downloadStandaloneHTML() {
