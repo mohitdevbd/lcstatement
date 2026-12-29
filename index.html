@@ -62,7 +62,7 @@
 
   <!-- Share Report Modal -->
   <div id="shareModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
@@ -72,8 +72,14 @@
       </div>
       <div class="p-5 space-y-4">
         <div>
-          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1.5">Summary Preview</label>
-          <textarea id="shareSummaryText" rows="8" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none"></textarea>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-[11px] font-semibold uppercase text-slate-500">Summary Preview (Editable)</label>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+              <button id="summaryModeDetailed" type="button" onclick="setShareSummaryMode('detailed')" class="px-2.5 py-0.5 rounded-md bg-white text-slate-900 shadow-xs cursor-pointer">Detailed</button>
+              <button id="summaryModeCompact" type="button" onclick="setShareSummaryMode('compact')" class="px-2.5 py-0.5 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer">Compact</button>
+            </div>
+          </div>
+          <textarea id="shareSummaryText" rows="12" class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
         </div>
         <div id="generatedShareLinkBox" class="hidden">
           <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Generated Short Share Link</label>
@@ -803,11 +809,108 @@
         : '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">No data loaded. Upload an Excel file (.xlsx) to view marketing summary.</td></tr>';
     }
 
-    function buildReportSummaryText() {
-      let val = 0, qty = 0, amd = 0;
+    let shareSummaryMode = 'detailed';
+
+    function getActiveFilterScope() {
+      const parts = [];
+      const u = document.getElementById('filterUnit').value;
+      const bt = document.getElementById('filterBuyerType').value;
+      const mp = document.getElementById('filterMarketing').value;
+      const bk = document.getElementById('filterBank').value;
+      const by = document.getElementById('filterBuyer').value;
+      const q = document.getElementById('filterSearch').value.trim();
+      if (u !== 'ALL') parts.push(`Unit: ${u}`);
+      if (bt !== 'ALL') parts.push(bt);
+      if (mp !== 'ALL') parts.push(`Mkt: ${mp}`);
+      if (bk !== 'ALL') parts.push(`Bank: ${bk}`);
+      if (by !== 'ALL') parts.push(`Buyer: ${by}`);
+      if (q) parts.push(`Search: "${q}"`);
+      return parts.length ? parts.join(' | ') : 'All Units';
+    }
+
+    function buildReportSummaryText(mode = shareSummaryMode) {
+      let val = 0, amd = 0, amdCnt = 0;
       const primaryCount = filteredData.filter(r => r.isPrimaryLC !== false).length;
-      filteredData.forEach(r => { val += r.tv; qty += r.qt; amd += r.av; });
-      return `📊 NZ TEX GROUP — LC STATEMENT 2026\n• Total LCs: ${fmtNum(primaryCount)}\n• Total LC Value: ${fmtMoney(val)}\n• Total Quantity: ${fmtNum(qty)}\n• Net Amendments: ${fmtMoney(amd)}`;
+      const unitMap = {
+        NZTL: { cnt: 0, val: 0 },
+        NZAL: { cnt: 0, val: 0 },
+        NZDY: { cnt: 0, val: 0 }
+      };
+      const extSet = new Set(), sisSet = new Set();
+      const buyerMap = {}, mktMap = {};
+
+      filteredData.forEach(r => {
+        val += r.tv;
+        amd += r.av;
+        if (r.av !== 0) amdCnt++;
+        if (unitMap[r.u]) {
+          if (r.isPrimaryLC !== false) unitMap[r.u].cnt++;
+          unitMap[r.u].val += r.tv;
+        }
+        if (r.ap) {
+          (r.bt === 'Sister Concern' ? sisSet : extSet).add(r.ap);
+          if (!buyerMap[r.ap]) buyerMap[r.ap] = { name: r.ap, cnt: 0, val: 0 };
+          if (r.isPrimaryLC !== false) buyerMap[r.ap].cnt++;
+          buyerMap[r.ap].val += r.tv;
+        }
+        const mktKey = isOthersMkt(r.mp) ? 'Others' : r.mp;
+        if (!mktMap[mktKey]) mktMap[mktKey] = { name: mktKey, cnt: 0, val: 0 };
+        if (r.isPrimaryLC !== false) mktMap[mktKey].cnt++;
+        mktMap[mktKey].val += r.tv;
+      });
+
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      const scopeStr = getActiveFilterScope();
+      const lines = [
+        `📊 NZ TEX GROUP — LC STATEMENT 2026`,
+        `📅 Date: ${dateStr} | Scope: ${scopeStr}`,
+        ``,
+        `━━━ EXECUTIVE SUMMARY ━━━`,
+        `• Total LCs: ${fmtNum(primaryCount)}`,
+        `• Total LC Value: ${fmtMoney(val)} (${fmtCompactMoney(val)})`,
+        `• Net Amendments: ${fmtMoney(amd)} (${fmtNum(amdCnt)} Amended)`,
+        `• Active Buyers: ${fmtNum(extSet.size + sisSet.size)} (${extSet.size} External | ${sisSet.size} Sister)`
+      ];
+
+      const activeUnits = Object.entries(unitMap).filter(([, u]) => u.cnt > 0 || u.val !== 0);
+      if (activeUnits.length) {
+        lines.push(``, `━━━ UNIT-WISE BREAKDOWN ━━━`);
+        activeUnits.forEach(([uName, u]) => {
+          const pct = val ? ((u.val / val) * 100).toFixed(1) : '0.0';
+          lines.push(`• ${uName}: ${fmtNum(u.cnt)} LCs | ${fmtCompactMoney(u.val)} (${pct}%)`);
+        });
+      }
+
+      if (mode === 'detailed') {
+        const topMkts = Object.values(mktMap).sort((a, b) => b.val - a.val).slice(0, 7);
+        if (topMkts.length) {
+          lines.push(``, `━━━ TOP ${topMkts.length} MARKETING ━━━`);
+          topMkts.forEach((m, idx) => {
+            lines.push(`${idx + 1}. ${m.name} — ${fmtCompactMoney(m.val)} (${fmtNum(m.cnt)} LCs)`);
+          });
+        }
+
+        const topBuyers = Object.values(buyerMap).sort((a, b) => b.val - a.val).slice(0, 7);
+        if (topBuyers.length) {
+          lines.push(``, `━━━ TOP ${topBuyers.length} BUYERS ━━━`);
+          topBuyers.forEach((b, idx) => {
+            lines.push(`${idx + 1}. ${b.name} — ${fmtCompactMoney(b.val)} (${fmtNum(b.cnt)} LCs)`);
+          });
+        }
+      }
+
+      return lines.join('\n');
+    }
+
+    function setShareSummaryMode(mode) {
+      shareSummaryMode = mode;
+      const dBtn = document.getElementById('summaryModeDetailed');
+      const cBtn = document.getElementById('summaryModeCompact');
+      const activeCls = 'px-2.5 py-0.5 rounded-md bg-white text-slate-900 shadow-xs cursor-pointer';
+      const idleCls = 'px-2.5 py-0.5 rounded-md text-slate-500 hover:text-slate-800 cursor-pointer';
+      if (dBtn) dBtn.className = mode === 'detailed' ? activeCls : idleCls;
+      if (cBtn) cBtn.className = mode === 'compact' ? activeCls : idleCls;
+      document.getElementById('shareSummaryText').value = buildReportSummaryText(mode);
     }
 
     async function copyTextToClipboard(text) {
@@ -827,7 +930,7 @@
 
     function openShareModal() {
       if (!RAW_DATA.length) return showToast('Please upload an Excel file first before sharing.');
-      document.getElementById('shareSummaryText').value = buildReportSummaryText();
+      setShareSummaryMode(shareSummaryMode);
       document.getElementById('generatedShareLinkBox').classList.add('hidden');
       document.getElementById('shareModal').classList.remove('hidden');
     }
