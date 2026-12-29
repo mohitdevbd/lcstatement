@@ -398,7 +398,7 @@
           const share = othersTotalVal ? ((m.val / othersTotalVal) * 100).toFixed(1) : '0.0';
           return `
             <tr class="hover:bg-slate-50">
-              <td class="px-3 py-2.5 font-semibold text-slate-900">${m.name}</td>
+              <td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(m.name)}</td>
               <td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td>
               <td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td>
               <td class="px-3 py-2.5 text-right text-slate-600">${share}%</td>
@@ -429,6 +429,9 @@
 
     function fmtNum(n) { return Math.round(Number(n) || 0).toLocaleString('en-US'); }
     function fmtMoney(n) { return '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+    function escHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
     function fmtCompactMoney(n) {
       const val = Number(n) || 0;
       if (Math.abs(val) >= 1e6) return '$' + (val / 1e6).toFixed(2) + 'M';
@@ -559,8 +562,10 @@
           RAW_DATA = parsedRows;
           initDropdowns();
           applyFilters();
+          event.target.value = '';
           showToast(`Loaded ${fmtNum(RAW_DATA.length)} rows across ${sheetSummaries.length} sheet(s)`);
         } catch (err) {
+          event.target.value = '';
           showToast('Error reading Excel: ' + err.message);
         }
       };
@@ -739,7 +744,7 @@
       });
       const buyers = Object.values(bMap).sort((a, b) => b.val - a.val);
       document.getElementById('buyerCountLabel').textContent = `${buyers.length} Buyers`;
-      document.getElementById('buyerTableBody').innerHTML = buyers.map((b, i) => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${b.name}</td><td class="px-3 py-2.5 text-center">${fmtNum(b.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(b.val)}</td></tr>`).join('');
+      document.getElementById('buyerTableBody').innerHTML = buyers.map((b, i) => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(b.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(b.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(b.val)}</td></tr>`).join('');
 
       const mkts = Object.values(mMap).sort((a, b) => b.val - a.val);
       const regularMkts = mkts.filter(m => !isOthersMkt(m.name));
@@ -751,9 +756,9 @@
         if (m.isOthersGroup) {
           const row = `<tr onclick="toggleOthersRow()" class="bg-slate-50 hover:bg-red-50/60 cursor-pointer"><td class="px-3 py-2.5 text-center text-slate-400">${i+1}</td><td class="px-3 py-2.5 font-bold text-red-700">${othersExpanded ? '▾' : '▸'} Others (${othersMkts.length})</td><td class="px-3 py-2.5 text-center font-semibold">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
           if (!othersExpanded) return row;
-          return row + othersMkts.map(sub => `<tr class="bg-slate-50/60"><td class="px-3 py-2 text-center text-slate-300">·</td><td class="pl-7 pr-3 py-2 text-slate-700">↳ ${sub.name}</td><td class="px-3 py-2 text-center">${fmtNum(sub.cnt)}</td><td class="px-3 py-2 text-right text-emerald-700">${fmtMoney(sub.val)}</td></tr>`).join('');
+          return row + othersMkts.map(sub => `<tr class="bg-slate-50/60"><td class="px-3 py-2 text-center text-slate-300">·</td><td class="pl-7 pr-3 py-2 text-slate-700">↳ ${escHtml(sub.name)}</td><td class="px-3 py-2 text-center">${fmtNum(sub.cnt)}</td><td class="px-3 py-2 text-right text-emerald-700">${fmtMoney(sub.val)}</td></tr>`).join('');
         }
-        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${m.name}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
+        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(m.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
       }).join('');
     }
 
@@ -789,10 +794,13 @@
       if (p.get('buyer')) document.getElementById('filterBuyer').value = p.get('buyer');
       if (p.get('q')) document.getElementById('filterSearch').value = p.get('q');
 
+      let isSharedView = p.get('view') === 'shared';
+
       // Restore full dataset from URL hash if shared with #data=
       const hash = window.location.hash || '';
       const match = hash.match(/data=([^&]+)/);
       if (match && match[1]) {
+        isSharedView = true;
         try {
           const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
           const parsed = JSON.parse(jsonStr);
@@ -805,20 +813,52 @@
           showToast('Could not decode shared link data.');
         }
       }
+
+      if (isSharedView) {
+        const actionBtns = document.getElementById('headerActionButtons');
+        if (actionBtns) actionBtns.classList.add('hidden');
+      }
     }
 
     function encodeDatasetForHash(rows) {
       try {
         const jsonStr = JSON.stringify(rows);
-        const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-        return encodeURIComponent(b64);
+        const bytes = new TextEncoder().encode(jsonStr);
+        const chunkSize = 0x8000;
+        let binary = '';
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function decodeDatasetFromHash(token) {
+      try {
+        let b64 = decodeURIComponent(token).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
       } catch (err) {
         return null;
       }
     }
 
     function copyShareLink() {
-      const baseUrl = buildShareableURL().split('#')[0];
+      const baseUrlObj = new URL(buildShareableURL().split('#')[0]);
+      const shareId = 's' + Date.now().toString(36);
+      try {
+        localStorage.setItem('nz_share_' + shareId, JSON.stringify(RAW_DATA));
+        baseUrlObj.searchParams.set('sid', shareId);
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+      const baseUrl = baseUrlObj.toString();
       const encoded = encodeDatasetForHash(RAW_DATA);
 
       let finalUrl = baseUrl;
@@ -835,7 +875,7 @@
       } else {
         const inp = document.createElement('input');
         inp.value = baseUrl;
-        document.body.appendChildChild(inp);
+        document.body.appendChild(inp);
         inp.select();
         document.execCommand('copy');
         document.body.removeChild(inp);
