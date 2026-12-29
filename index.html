@@ -24,9 +24,27 @@
     .mini-bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
 
     @media print {
+      @page { size: A4 portrait; margin: 8mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       .no-print { display: none !important; }
-      body { background: #ffffff !important; }
-      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      header { position: static !important; background: #ffffff !important; color: #0f172a !important; box-shadow: none !important; border-bottom: 2px solid #b91c1c !important; }
+      header > div { max-width: 100% !important; padding: 6px 0 !important; }
+      header h1 { color: #0f172a !important; font-size: 16px !important; }
+      header #subHeaderInfo { color: #475569 !important; }
+      main { max-width: 100% !important; padding: 10px 0 0 0 !important; }
+      main > * + * { margin-top: 10px !important; }
+      .card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; border-radius: 10px !important; break-inside: avoid !important; page-break-inside: avoid !important; }
+      .print-kpi-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
+      .print-kpi-grid .kpi-card { padding: 8px 10px !important; }
+      .print-kpi-grid .kpi-card p:nth-child(2) { font-size: 16px !important; line-height: 1.25 !important; }
+      #view-overview > * + * { margin-top: 10px !important; }
+      .print-chart-row-1 { display: grid !important; grid-template-columns: 2fr 1fr !important; gap: 10px !important; }
+      .print-chart-row-2 { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+      .print-chart-card { padding: 10px 12px !important; }
+      .print-chart-box { height: 225px !important; position: relative !important; width: 100% !important; }
+      .print-chart-box canvas { max-width: 100% !important; max-height: 100% !important; }
+      footer { max-width: 100% !important; padding: 8px 0 0 0 !important; margin-top: 8px !important; font-size: 10px !important; }
     }
   </style>
 </head>
@@ -219,7 +237,7 @@
     </section>
 
     <!-- 6 Executive KPI Summary Cards -->
-    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+    <section class="print-kpi-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
       <div class="card kpi-card p-4 border-l-4 border-l-teal-600">
         <p class="text-[11px] font-semibold uppercase text-slate-500">Top Performer</p>
         <p id="kpiTopSales" class="text-base sm:text-lg font-bold text-teal-700 mt-1 truncate" title="—">—</p>
@@ -253,7 +271,7 @@
     </section>
 
     <!-- Navigation Tabs -->
-    <div class="flex flex-wrap gap-2">
+    <div class="no-print flex flex-wrap gap-2">
       <button id="tab-overview" onclick="switchTab('overview')" class="tab-btn active text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg cursor-pointer">
         Executive Overview & Charts
       </button>
@@ -264,8 +282,8 @@
 
     <!-- TAB 1: EXECUTIVE OVERVIEW -->
     <div id="view-overview" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="card p-5 lg:col-span-2">
+      <div class="print-chart-row-1 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card print-chart-card p-5 lg:col-span-2">
           <div class="flex items-center justify-between mb-3">
             <div>
               <h2 class="text-sm font-bold text-slate-800">Monthly LC Booking Value Trend (Jan – Dec 2026)</h2>
@@ -273,37 +291,37 @@
             </div>
             <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">USD ($)</span>
           </div>
-          <div class="h-72">
+          <div class="print-chart-box h-72">
             <canvas id="chartMonthly"></canvas>
           </div>
         </div>
-        <div class="card p-5">
+        <div class="card print-chart-card p-5">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold text-slate-800">Unit Value Distribution</h2>
             <span class="text-xs text-slate-400">NZTL vs NZAL vs NZDY</span>
           </div>
-          <div class="h-72">
+          <div class="print-chart-box h-72">
             <canvas id="chartUnit"></canvas>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card p-5">
+      <div class="print-chart-row-2 grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card print-chart-card p-5">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold text-slate-800">Marketing Person Performance ($ Value)</h2>
             <span class="text-xs text-slate-400">Filtered Selection</span>
           </div>
-          <div class="h-72">
+          <div class="print-chart-box h-72">
             <canvas id="chartMarketing"></canvas>
           </div>
         </div>
-        <div class="card p-5">
+        <div class="card print-chart-card p-5">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-sm font-bold text-slate-800">Top 10 Issuing Banks by LC Value ($)</h2>
             <span class="text-xs text-slate-400">Bank Exposure</span>
           </div>
-          <div class="h-72">
+          <div class="print-chart-box h-72">
             <canvas id="chartBank"></canvas>
           </div>
         </div>
@@ -1110,7 +1128,21 @@
       }
       window.open(`mailto:?subject=${encodeURIComponent('NZ Tex Group — LC Statement 2026')}&body=${encodeURIComponent(body)}`, '_blank');
     }
-    function printReportPDF() { closeShareModal(); setTimeout(() => window.print(), 200); }
+    function printReportPDF() {
+      closeShareModal();
+      switchTab('overview');
+      setTimeout(() => {
+        Object.values(charts).forEach(c => { if (c) c.resize(); });
+        window.print();
+      }, 250);
+    }
+
+    window.addEventListener('beforeprint', () => {
+      Object.values(charts).forEach(c => { if (c) c.resize(); });
+    });
+    window.addEventListener('afterprint', () => {
+      Object.values(charts).forEach(c => { if (c) c.resize(); });
+    });
 
     function downloadStandaloneHTML() {
       closeShareModal();
