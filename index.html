@@ -75,11 +75,15 @@
           <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1.5">Summary Preview</label>
           <textarea id="shareSummaryText" rows="8" readonly class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700 focus:outline-none"></textarea>
         </div>
+        <div id="generatedShareLinkBox" class="hidden">
+          <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Generated Short Share Link</label>
+          <input id="generatedShareLinkInput" type="text" readonly onclick="this.select()" class="w-full text-xs font-mono bg-cyan-50 border border-cyan-200 rounded-lg px-3 py-2 text-cyan-900 focus:outline-none" />
+        </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
           <button onclick="copyShareSummary()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
             <span>Copy Text</span>
           </button>
-          <button onclick="copyShareLink()" class="bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
+          <button id="copyShareLinkBtn" onclick="copyShareLink()" class="bg-cyan-600 hover:bg-cyan-700 disabled:opacity-60 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
             <span>Copy Link</span>
           </button>
           <button onclick="shareViaWhatsApp()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 cursor-pointer">
@@ -365,6 +369,7 @@
     let filteredData = [...RAW_DATA];
     let charts = {};
     let othersExpanded = false;
+    let lastUploadedShareId = null;
 
     const KEEP_SEPARATE_MKTS = [
       'md. sir', 'director sir', 'mr. reza sir', 'mr. lipu sir',
@@ -560,6 +565,7 @@
 
           if (!parsedRows.length) return showToast('No valid LC rows found in Excel.');
           RAW_DATA = parsedRows;
+          lastUploadedShareId = null;
           initDropdowns();
           applyFilters();
           event.target.value = '';
@@ -769,13 +775,40 @@
       return `📊 NZ TEX GROUP — LC STATEMENT 2026\n• Total LCs: ${fmtNum(primaryCount)}\n• Total LC Value: ${fmtMoney(val)}\n• Total Quantity: ${fmtNum(qty)}\n• Net Amendments: ${fmtMoney(amd)}`;
     }
 
-    function openShareModal() { document.getElementById('shareSummaryText').value = buildReportSummaryText(); document.getElementById('shareModal').classList.remove('hidden'); }
-    function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
-    function copyShareSummary() { const ta = document.getElementById('shareSummaryText'); ta.select(); document.execCommand('copy'); showToast('Summary copied!'); }
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
 
-    function buildShareableURL() {
-      const url = new URL(window.location.href);
+    function openShareModal() {
+      document.getElementById('shareSummaryText').value = buildReportSummaryText();
+      document.getElementById('generatedShareLinkBox').classList.add('hidden');
+      document.getElementById('shareModal').classList.remove('hidden');
+    }
+    function closeShareModal() { document.getElementById('shareModal').classList.add('hidden'); }
+    async function copyShareSummary() {
+      try {
+        await copyTextToClipboard(document.getElementById('shareSummaryText').value);
+        showToast('Summary copied!');
+      } catch (err) {
+        showToast('Could not copy summary.');
+      }
+    }
+
+    function buildShareableURL(shareId) {
+      const url = new URL(window.location.origin + window.location.pathname);
       const params = new URLSearchParams();
+      if (shareId) params.set('share', shareId);
       const map = { unit: 'filterUnit', type: 'filterBuyerType', mkt: 'filterMarketing', bank: 'filterBank', buyer: 'filterBuyer' };
       Object.entries(map).forEach(([k, id]) => { const v = document.getElementById(id).value; if (v !== 'ALL') params.set(k, v); });
       const q = document.getElementById('filterSearch').value.trim();
@@ -784,24 +817,47 @@
       return url.toString();
     }
 
-    function applyFiltersFromURL() {
+    async function applyFiltersFromURL() {
       const p = new URLSearchParams(window.location.search);
-      if (p.get('unit')) document.getElementById('filterUnit').value = p.get('unit');
-      if (p.get('type')) document.getElementById('filterBuyerType').value = p.get('type');
-      updateBuyerDropdownByUnit();
-      if (p.get('mkt')) document.getElementById('filterMarketing').value = p.get('mkt');
-      if (p.get('bank')) document.getElementById('filterBank').value = p.get('bank');
-      if (p.get('buyer')) document.getElementById('filterBuyer').value = p.get('buyer');
-      if (p.get('q')) document.getElementById('filterSearch').value = p.get('q');
+      const shareId = p.get('share');
+      let isSharedView = p.get('view') === 'shared' || Boolean(shareId);
+      let restored = false;
 
-      let isSharedView = p.get('view') === 'shared';
+      if (isSharedView) {
+        const actionBtns = document.getElementById('headerActionButtons');
+        if (actionBtns) actionBtns.classList.add('hidden');
+      }
 
-      // Restore full dataset from URL hash if shared with #data=
+      // 1) Primary: Restore full dataset from Vercel API (?share=<id>)
+      if (shareId) {
+        showToast('Loading shared report...');
+        try {
+          const resp = await fetch(`/api/share?id=${encodeURIComponent(shareId)}`);
+          if (!resp.ok) {
+            const errData = await resp.json().catch(() => ({}));
+            throw new Error(errData.error || `HTTP ${resp.status}`);
+          }
+          const payload = await resp.json();
+          if (Array.isArray(payload.rows) && payload.rows.length > 0) {
+            RAW_DATA = payload.rows;
+            initDropdowns();
+            restored = true;
+            showToast(`Loaded ${fmtNum(RAW_DATA.length)} shared rows`);
+          } else {
+            showToast('Shared report has no rows.');
+          }
+        } catch (err) {
+          showToast('Could not load shared report: ' + err.message);
+        }
+      }
+
+      // 2) Legacy compatibility: Restore from URL hash (#data=...) if present
       const hash = window.location.hash || '';
       const match = hash.match(/data=([^&]+)/);
-      let restored = false;
-      if (match && match[1]) {
+      if (!restored && match && match[1]) {
         isSharedView = true;
+        const actionBtns = document.getElementById('headerActionButtons');
+        if (actionBtns) actionBtns.classList.add('hidden');
         const parsed = decodeDatasetFromHash(match[1]);
         if (Array.isArray(parsed) && parsed.length > 0) {
           RAW_DATA = parsed;
@@ -813,45 +869,14 @@
         }
       }
 
-      // Fallback to localStorage if a URL shortener stripped #data=
-      const sid = p.get('sid');
-      if (!restored && sid) {
-        isSharedView = true;
-        try {
-          const cached = localStorage.getItem('nz_share_' + sid);
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (Array.isArray(parsed) && parsed.length > 0) {
-              RAW_DATA = parsed;
-              initDropdowns();
-              restored = true;
-              showToast(`Loaded ${fmtNum(RAW_DATA.length)} cached shared rows`);
-            }
-          }
-        } catch (err) {
-          // Ignore storage errors
-        }
-      }
-
-      if (isSharedView) {
-        const actionBtns = document.getElementById('headerActionButtons');
-        if (actionBtns) actionBtns.classList.add('hidden');
-      }
-    }
-
-    function encodeDatasetForHash(rows) {
-      try {
-        const jsonStr = JSON.stringify(rows);
-        const bytes = new TextEncoder().encode(jsonStr);
-        const chunkSize = 0x8000;
-        let binary = '';
-        for (let i = 0; i < bytes.length; i += chunkSize) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-        }
-        return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      } catch (err) {
-        return null;
-      }
+      // 3) Apply URL filters AFTER dataset & dropdowns are populated
+      if (p.get('unit')) document.getElementById('filterUnit').value = p.get('unit');
+      if (p.get('type')) document.getElementById('filterBuyerType').value = p.get('type');
+      updateBuyerDropdownByUnit();
+      if (p.get('mkt')) document.getElementById('filterMarketing').value = p.get('mkt');
+      if (p.get('bank')) document.getElementById('filterBank').value = p.get('bank');
+      if (p.get('buyer')) document.getElementById('filterBuyer').value = p.get('buyer');
+      if (p.get('q')) document.getElementById('filterSearch').value = p.get('q');
     }
 
     function decodeDatasetFromHash(token) {
@@ -868,37 +893,46 @@
       }
     }
 
-    function copyShareLink() {
-      const baseUrlObj = new URL(buildShareableURL().split('#')[0]);
-      const shareId = 's' + Date.now().toString(36);
-      try {
-        localStorage.setItem('nz_share_' + shareId, JSON.stringify(RAW_DATA));
-        baseUrlObj.searchParams.set('sid', shareId);
-      } catch (err) {
-        // Ignore storage quota errors
-      }
-      const baseUrl = baseUrlObj.toString();
-      const encoded = encodeDatasetForHash(RAW_DATA);
+    async function copyShareLink() {
+      const btn = document.getElementById('copyShareLinkBtn');
+      const linkBox = document.getElementById('generatedShareLinkBox');
+      const linkInput = document.getElementById('generatedShareLinkInput');
 
-      let finalUrl = baseUrl;
-      if (encoded) {
-        finalUrl = `${baseUrl}#data=${encoded}`;
-        const inp = document.createElement('input');
-        inp.value = finalUrl;
-        document.body.appendChild(inp);
-        inp.select();
-        document.execCommand('copy');
-        document.body.removeChild(inp);
-        const kb = Math.round(finalUrl.length / 1024);
-        showToast(`Full link copied (${fmtNum(RAW_DATA.length)} rows, ~${kb} KB) — paste into your shortener.`);
-      } else {
-        const inp = document.createElement('input');
-        inp.value = baseUrl;
-        document.body.appendChild(inp);
-        inp.select();
-        document.execCommand('copy');
-        document.body.removeChild(inp);
-        showToast('Could not encode dataset — copied filter link instead.');
+      if (btn) {
+        btn.disabled = true;
+        btn.querySelector('span').textContent = 'Saving...';
+      }
+
+      try {
+        let shareId = lastUploadedShareId;
+        if (!shareId) {
+          const resp = await fetch('/api/share', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rows: RAW_DATA })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.id) {
+            throw new Error(data.error || `HTTP ${resp.status}`);
+          }
+          shareId = data.id;
+          lastUploadedShareId = shareId;
+        }
+
+        const finalUrl = buildShareableURL(shareId);
+        if (linkInput && linkBox) {
+          linkInput.value = finalUrl;
+          linkBox.classList.remove('hidden');
+        }
+        await copyTextToClipboard(finalUrl);
+        showToast(`Short share link copied (${fmtNum(RAW_DATA.length)} rows)!`);
+      } catch (err) {
+        showToast('Share failed: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.querySelector('span').textContent = 'Copy Link';
+        }
       }
     }
 
@@ -932,7 +966,11 @@
       window._toastTimer = setTimeout(() => b.classList.add('hidden'), 3000);
     }
 
-    window.onload = function() { initDropdowns(); applyFiltersFromURL(); applyFilters(); };
+    window.onload = async function() {
+      initDropdowns();
+      await applyFiltersFromURL();
+      applyFilters();
+    };
   </script>
 </body>
 </html>

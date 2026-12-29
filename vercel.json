@@ -1,8 +1,5 @@
 {
   "version": 2,
-  "rewrites": [
-    { "source": "/", "destination": "/NZ_Tex_Group_LC_Dashboard_2026.html" }
-  ],
   "headers": [
     {
       "source": "/(.*)",
