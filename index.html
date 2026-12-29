@@ -156,6 +156,21 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+    <!-- Empty State Banner (shown until an Excel file is uploaded) -->
+    <section id="emptyStateBanner" class="no-print card p-6 border-2 border-dashed border-slate-300 bg-white text-center flex flex-col items-center justify-center gap-3">
+      <div class="w-11 h-11 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+      </div>
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-slate-800">No LC Data Loaded Yet</h2>
+        <p class="text-xs text-slate-500 mt-1">Upload your Excel file (<span class="font-semibold text-slate-700">.xlsx / .xls</span>) to load the dashboard, charts, and shareable report.</p>
+      </div>
+      <label for="excelUploadInput" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2 rounded-lg inline-flex items-center gap-1.5 transition cursor-pointer shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        Upload Excel (.xlsx)
+      </label>
+    </section>
+
     <!-- Multi-Dimensional Filter Bar -->
     <section class="no-print card p-4">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
@@ -350,25 +365,9 @@
   </footer>
 
   <script>
-    let RAW_DATA = [
-      { u: 'NZTL', lc: 'LC-2026-00101', pi: 'PI-9001', ap: 'H&M Hennes & Mauritz', bt: 'External Buyer', bk: 'PUBALI BANK', mp: 'Director Sir', ld: '2026-01-12', sd: '2026-03-15', ed: '2026-04-15', lv: 485000, av: 25000, tv: 510000, qt: 145000, up: 3.52 },
-      { u: 'NZTL', lc: 'LC-2026-00102', pi: 'PI-9002', ap: 'Inditex / Zara', bt: 'External Buyer', bk: 'EBL', mp: 'MD. Sir', ld: '2026-01-18', sd: '2026-03-22', ed: '2026-04-22', lv: 620000, av: 0, tv: 620000, qt: 180000, up: 3.44 },
-      { u: 'NZAL', lc: 'LC-2026-00103', pi: 'PI-9003', ap: 'Marks & Spencer', bt: 'External Buyer', bk: 'HSBC', mp: 'Tariqul Islam', ld: '2026-02-04', sd: '2026-04-10', ed: '2026-05-10', lv: 390000, av: -15000, tv: 375000, qt: 98000, up: 3.83 },
-      { u: 'NZDY', lc: 'LC-2026-00104', pi: 'PI-9004', ap: 'NZ Fabrics Ltd.', bt: 'Sister Concern', bk: 'PRIME BANK', mp: 'Kamrul Hasan', ld: '2026-02-14', sd: '2026-04-25', ed: '2026-05-25', lv: 295000, av: 12000, tv: 307000, qt: 112000, up: 2.74 },
-      { u: 'NZTL', lc: 'LC-2026-00105', pi: 'PI-9005', ap: 'Uniqlo / Fast Retailing', bt: 'External Buyer', bk: 'STANDARD CHARTERED', mp: 'Director Sir', ld: '2026-03-02', sd: '2026-05-12', ed: '2026-06-12', lv: 740000, av: 40000, tv: 780000, qt: 215000, up: 3.63 },
-      { u: 'NZAL', lc: 'LC-2026-00106', pi: 'PI-9006', ap: 'PVH Corp (Tommy/CK)', bt: 'External Buyer', bk: 'CITY BANK', mp: 'MD. Sir', ld: '2026-03-19', sd: '2026-05-30', ed: '2026-06-30', lv: 515000, av: 0, tv: 515000, qt: 132000, up: 3.90 },
-      { u: 'NZTL', lc: 'LC-2026-00107', pi: 'PI-9007', ap: 'NZ Denim Ltd.', bt: 'Sister Concern', bk: 'PUBALI BANK', mp: 'Sajjad Hossain', ld: '2026-04-08', sd: '2026-06-18', ed: '2026-07-18', lv: 430000, av: 18000, tv: 448000, qt: 156000, up: 2.87 },
-      { u: 'NZDY', lc: 'LC-2026-00108', pi: 'PI-9008', ap: 'Gap Inc.', bt: 'External Buyer', bk: 'BRAC BANK', mp: 'Tariqul Islam', ld: '2026-04-21', sd: '2026-07-05', ed: '2026-08-05', lv: 340000, av: 0, tv: 340000, qt: 105000, up: 3.24 },
-      { u: 'NZTL', lc: 'LC-2026-00109', pi: 'PI-9009', ap: 'C&A Buying', bt: 'External Buyer', bk: 'EBL', mp: 'Kamrul Hasan', ld: '2026-05-11', sd: '2026-07-20', ed: '2026-08-20', lv: 465000, av: -10000, tv: 455000, qt: 138000, up: 3.30 },
-      { u: 'NZAL', lc: 'LC-2026-00110', pi: 'PI-9010', ap: 'Target Australia', bt: 'External Buyer', bk: 'DUTCH-BANGLA BANK', mp: 'Director Sir', ld: '2026-06-03', sd: '2026-08-15', ed: '2026-09-15', lv: 580000, av: 35000, tv: 615000, qt: 164000, up: 3.75 },
-      { u: 'NZTL', lc: 'LC-2026-00111', pi: 'PI-9011', ap: 'Bestseller A/S', bt: 'External Buyer', bk: 'PRIME BANK', mp: 'MD. Sir', ld: '2026-07-14', sd: '2026-09-25', ed: '2026-10-25', lv: 525000, av: 0, tv: 525000, qt: 152000, up: 3.45 },
-      { u: 'NZDY', lc: 'LC-2026-00112', pi: 'PI-9012', ap: 'Primark Stores', bt: 'External Buyer', bk: 'PUBALI BANK', mp: 'Sajjad Hossain', ld: '2026-08-09', sd: '2026-10-18', ed: '2026-11-18', lv: 410000, av: 22000, tv: 432000, qt: 130000, up: 3.32 },
-      { u: 'NZTL', lc: 'LC-2026-00113', pi: 'PI-9013', ap: 'H&M Hennes & Mauritz', bt: 'External Buyer', bk: 'HSBC', mp: 'Director Sir', ld: '2026-09-16', sd: '2026-11-28', ed: '2026-12-28', lv: 690000, av: 0, tv: 690000, qt: 195000, up: 3.54 },
-      { u: 'NZAL', lc: 'LC-2026-00114', pi: 'PI-9014', ap: 'Inditex / Zara', bt: 'External Buyer', bk: 'CITY BANK', mp: 'Tariqul Islam', ld: '2026-10-05', sd: '2026-12-15', ed: '2027-01-15', lv: 545000, av: 15000, tv: 560000, qt: 150000, up: 3.73 },
-      { u: 'NZTL', lc: 'LC-2026-00115', pi: 'PI-9015', ap: 'NZ Fabrics Ltd.', bt: 'Sister Concern', bk: 'EBL', mp: 'Kamrul Hasan', ld: '2026-11-02', sd: '2027-01-10', ed: '2027-02-10', lv: 375000, av: 0, tv: 375000, qt: 134000, up: 2.80 }
-    ];
+    let RAW_DATA = [];
 
-    let filteredData = [...RAW_DATA];
+    let filteredData = [];
     let charts = {};
     let othersExpanded = false;
     let lastUploadedShareId = null;
@@ -655,6 +654,8 @@
         if (q && !(r.lc + ' ' + r.pi + ' ' + r.ap + ' ' + r.bk + ' ' + r.mp).toLowerCase().includes(q)) return false;
         return true;
       });
+      const emptyBanner = document.getElementById('emptyStateBanner');
+      if (emptyBanner) emptyBanner.classList.toggle('hidden', RAW_DATA.length > 0);
       updateKPIs();
       renderCharts();
       renderBuyersAndMarketing();
@@ -784,7 +785,9 @@
       });
       const buyers = Object.values(bMap).sort((a, b) => b.val - a.val);
       document.getElementById('buyerCountLabel').textContent = `${buyers.length} Buyers`;
-      document.getElementById('buyerTableBody').innerHTML = buyers.map((b, i) => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(b.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(b.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(b.val)}</td></tr>`).join('');
+      document.getElementById('buyerTableBody').innerHTML = buyers.length
+        ? buyers.map((b, i) => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(b.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(b.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(b.val)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">No data loaded. Upload an Excel file (.xlsx) to view buyers.</td></tr>';
 
       const mkts = Object.values(mMap).sort((a, b) => b.val - a.val);
       const regularMkts = mkts.filter(m => !isOthersMkt(m.name));
@@ -792,14 +795,16 @@
       const othersSummary = othersMkts.reduce((acc, m) => { acc.cnt += m.cnt; acc.val += m.val; return acc; }, { name: 'Others', cnt: 0, val: 0, isOthersGroup: true });
       const displayMkts = othersMkts.length ? [...regularMkts, othersSummary].sort((a, b) => b.val - a.val) : regularMkts;
 
-      document.getElementById('mktTableBody').innerHTML = displayMkts.map((m, i) => {
-        if (m.isOthersGroup) {
-          const row = `<tr onclick="toggleOthersRow()" class="bg-slate-50 hover:bg-red-50/60 cursor-pointer"><td class="px-3 py-2.5 text-center text-slate-400">${i+1}</td><td class="px-3 py-2.5 font-bold text-red-700">${othersExpanded ? '▾' : '▸'} Others (${othersMkts.length})</td><td class="px-3 py-2.5 text-center font-semibold">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
-          if (!othersExpanded) return row;
-          return row + othersMkts.map(sub => `<tr class="bg-slate-50/60"><td class="px-3 py-2 text-center text-slate-300">·</td><td class="pl-7 pr-3 py-2 text-slate-700">↳ ${escHtml(sub.name)}</td><td class="px-3 py-2 text-center">${fmtNum(sub.cnt)}</td><td class="px-3 py-2 text-right text-emerald-700">${fmtMoney(sub.val)}</td></tr>`).join('');
-        }
-        return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(m.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
-      }).join('');
+      document.getElementById('mktTableBody').innerHTML = displayMkts.length
+        ? displayMkts.map((m, i) => {
+            if (m.isOthersGroup) {
+              const row = `<tr onclick="toggleOthersRow()" class="bg-slate-50 hover:bg-red-50/60 cursor-pointer"><td class="px-3 py-2.5 text-center text-slate-400">${i+1}</td><td class="px-3 py-2.5 font-bold text-red-700">${othersExpanded ? '▾' : '▸'} Others (${othersMkts.length})</td><td class="px-3 py-2.5 text-center font-semibold">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
+              if (!othersExpanded) return row;
+              return row + othersMkts.map(sub => `<tr class="bg-slate-50/60"><td class="px-3 py-2 text-center text-slate-300">·</td><td class="pl-7 pr-3 py-2 text-slate-700">↳ ${escHtml(sub.name)}</td><td class="px-3 py-2 text-center">${fmtNum(sub.cnt)}</td><td class="px-3 py-2 text-right text-emerald-700">${fmtMoney(sub.val)}</td></tr>`).join('');
+            }
+            return `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 text-center text-slate-500">${i+1}</td><td class="px-3 py-2.5 font-semibold text-slate-900">${escHtml(m.name)}</td><td class="px-3 py-2.5 text-center">${fmtNum(m.cnt)}</td><td class="px-3 py-2.5 text-right font-semibold text-emerald-700">${fmtMoney(m.val)}</td></tr>`;
+          }).join('')
+        : '<tr><td colspan="4" class="px-3 py-6 text-center text-slate-400">No data loaded. Upload an Excel file (.xlsx) to view marketing summary.</td></tr>';
     }
 
     function buildReportSummaryText() {
@@ -825,6 +830,7 @@
     }
 
     function openShareModal() {
+      if (!RAW_DATA.length) return showToast('Please upload an Excel file first before sharing.');
       document.getElementById('shareSummaryText').value = buildReportSummaryText();
       document.getElementById('generatedShareLinkBox').classList.add('hidden');
       document.getElementById('shareModal').classList.remove('hidden');
@@ -860,6 +866,8 @@
       if (isSharedView) {
         const actionBtns = document.getElementById('headerActionButtons');
         if (actionBtns) actionBtns.classList.add('hidden');
+        const emptyBanner = document.getElementById('emptyStateBanner');
+        if (emptyBanner) emptyBanner.classList.add('hidden');
       }
 
       // 1) Primary: Restore full dataset from Vercel API (?share=<id>)
@@ -1001,7 +1009,7 @@
     function downloadStandaloneHTML() {
       closeShareModal();
       const clone = document.documentElement.cloneNode(true);
-      ['#headerActionButtons','#shareModal','#toastBanner'].forEach(sel => { const el = clone.querySelector(sel); if (el) el.remove(); });
+      ['#headerActionButtons','#shareModal','#toastBanner','#emptyStateBanner'].forEach(sel => { const el = clone.querySelector(sel); if (el) el.remove(); });
       const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML.replace(/let RAW_DATA = \[[\s\S]*?\];/, `let RAW_DATA = ${JSON.stringify(RAW_DATA)};`);
       const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8;' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'NZ_Tex_Group_LC_Dashboard_Shared.html'; a.click();
@@ -1009,6 +1017,7 @@
     }
 
     function exportFilteredCSV() {
+      if (!filteredData.length) return showToast('No data to export. Please upload an Excel file first.');
       const headers = ['Unit','LC Number','PI No','Applicant Name','Buyer Category','Bank','Marketing Person','LC Date','Total Value','Quantity'];
       const rows = filteredData.map(r => [r.u,r.lc,r.pi,`"${(r.ap||'').replace(/"/g,'""')}"`,r.bt,`"${(r.bk||'').replace(/"/g,'""')}"`,`"${(r.mp||'').replace(/"/g,'""')}"`,r.ld,r.tv,r.qt].join(','));
       const blob = new Blob([[headers.join(','),...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
