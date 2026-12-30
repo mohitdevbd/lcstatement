@@ -358,9 +358,15 @@
       </div>
 
       <div class="card print-mkt-card overflow-hidden">
-        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
           <h2 class="text-sm font-bold text-slate-800">Marketing Team Summary</h2>
-          <span id="mktSummaryScopeBadge" class="print-only text-[11px] font-medium text-slate-500"></span>
+          <div class="flex items-center gap-2">
+            <span id="mktSummaryScopeBadge" class="print-only text-[11px] font-medium text-slate-500"></span>
+            <button type="button" onclick="copyMarketingSummaryForWord()" title="Copy Marketing Team Summary (Microsoft Word Ready)" class="no-print inline-flex items-center gap-1.5 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 text-slate-700 border border-slate-200 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <span>Copy</span>
+            </button>
+          </div>
         </div>
         <div class="overflow-x-auto max-h-[540px] print-mkt-scroll">
           <table class="min-w-full divide-y divide-slate-200 text-xs">
@@ -849,6 +855,131 @@
           mktFoot.innerHTML = `<tr><td class="px-3 py-2.5 text-center">—</td><td class="px-3 py-2.5 text-left">Grand Total</td><td class="px-3 py-2.5 text-center">${fmtNum(totalMktLCs)}</td><td class="px-3 py-2.5 text-right text-emerald-800">${fmtMoney(totalMktVal)}</td></tr>`;
         } else {
           mktFoot.innerHTML = '';
+        }
+      }
+    }
+
+    async function copyMarketingSummaryForWord() {
+      if (!filteredData.length) return showToast('No data to copy. Please upload an Excel file first.');
+
+      const mMap = {};
+      filteredData.forEach(r => {
+        if (!mMap[r.mp]) mMap[r.mp] = { name: r.mp, cnt: 0, val: 0 };
+        if (r.isPrimaryLC !== false) mMap[r.mp].cnt++;
+        mMap[r.mp].val += r.tv;
+      });
+
+      const mkts = Object.values(mMap).sort((a, b) => b.val - a.val);
+      const regularMkts = mkts.filter(m => !isOthersMkt(m.name));
+      const othersMkts = mkts.filter(m => isOthersMkt(m.name));
+      const othersSummary = othersMkts.reduce((acc, m) => { acc.cnt += m.cnt; acc.val += m.val; return acc; }, { name: 'Others', cnt: 0, val: 0, isOthersGroup: true });
+      const displayMkts = othersMkts.length ? [...regularMkts, othersSummary].sort((a, b) => b.val - a.val) : regularMkts;
+
+      const totalLCs = displayMkts.reduce((s, m) => s + m.cnt, 0);
+      const totalVal = displayMkts.reduce((s, m) => s + m.val, 0);
+      const scopeStr = getActiveFilterScope();
+      const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+
+      const tdBase = 'border:1px solid #cbd5e1;padding:6px 10px;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;';
+      const thBase = 'border:1px solid #1e293b;padding:7px 10px;background-color:#1e293b;color:#ffffff;font-family:Calibri,Arial,sans-serif;font-size:10.5pt;font-weight:bold;';
+
+      let htmlRows = '';
+      const plainLines = [
+        `NZ TEX GROUP — LC STATEMENT 2026 (Marketing Team Summary)`,
+        `Filter: ${scopeStr} | Date: ${dateStr}`,
+        ``,
+        `#\tMarketing Person\tLCs\tTotal Value ($)\tShare %`
+      ];
+
+      displayMkts.forEach((m, i) => {
+        const pct = totalVal ? ((m.val / totalVal) * 100).toFixed(1) + '%' : '0.0%';
+        const bg = i % 2 === 1 ? 'background-color:#f8fafc;' : 'background-color:#ffffff;';
+        const label = m.isOthersGroup ? `Others (${othersMkts.length})` : m.name;
+        const nameStyle = m.isOthersGroup ? 'font-weight:bold;color:#b91c1c;' : 'font-weight:600;color:#0f172a;';
+
+        htmlRows += `<tr>
+          <td style="${tdBase}${bg}text-align:center;color:#475569;">${i + 1}</td>
+          <td style="${tdBase}${bg}text-align:left;${nameStyle}">${escHtml(label)}</td>
+          <td style="${tdBase}${bg}text-align:center;color:#0f172a;">${fmtNum(m.cnt)}</td>
+          <td style="${tdBase}${bg}text-align:right;font-weight:600;color:#047857;">${fmtMoney(m.val)}</td>
+          <td style="${tdBase}${bg}text-align:right;color:#334155;">${pct}</td>
+        </tr>`;
+        plainLines.push(`${i + 1}\t${label}\t${fmtNum(m.cnt)}\t${fmtMoney(m.val)}\t${pct}`);
+
+        if (m.isOthersGroup && othersExpanded) {
+          othersMkts.forEach(sub => {
+            const subPct = totalVal ? ((sub.val / totalVal) * 100).toFixed(1) + '%' : '0.0%';
+            htmlRows += `<tr>
+              <td style="${tdBase}background-color:#f8fafc;text-align:center;color:#94a3b8;">·</td>
+              <td style="${tdBase}background-color:#f8fafc;text-align:left;padding-left:24px;color:#334155;">↳ ${escHtml(sub.name)}</td>
+              <td style="${tdBase}background-color:#f8fafc;text-align:center;color:#334155;">${fmtNum(sub.cnt)}</td>
+              <td style="${tdBase}background-color:#f8fafc;text-align:right;color:#047857;">${fmtMoney(sub.val)}</td>
+              <td style="${tdBase}background-color:#f8fafc;text-align:right;color:#475569;">${subPct}</td>
+            </tr>`;
+            plainLines.push(`-\t  ${sub.name}\t${fmtNum(sub.cnt)}\t${fmtMoney(sub.val)}\t${subPct}`);
+          });
+        }
+      });
+
+      plainLines.push(`Total\tGrand Total\t${fmtNum(totalLCs)}\t${fmtMoney(totalVal)}\t100.0%`);
+
+      const wordHtml = `<div style="font-family:Calibri,Arial,sans-serif;color:#0f172a;">
+        <p style="margin:0 0 2px 0;font-size:13pt;font-weight:bold;color:#0f172a;">NZ Tex Group — LC Statement 2026 (Marketing Team Summary)</p>
+        <p style="margin:0 0 10px 0;font-size:9.5pt;color:#475569;">Filter: ${escHtml(scopeStr)} &nbsp;|&nbsp; Date: ${escHtml(dateStr)}</p>
+        <table style="border-collapse:collapse;width:100%;mso-table-lspace:0pt;mso-table-rspace:0pt;">
+          <thead>
+            <tr>
+              <th style="${thBase}text-align:center;width:45px;">#</th>
+              <th style="${thBase}text-align:left;">Marketing Person</th>
+              <th style="${thBase}text-align:center;width:80px;">LCs</th>
+              <th style="${thBase}text-align:right;width:140px;">Total Value ($)</th>
+              <th style="${thBase}text-align:right;width:80px;">Share %</th>
+            </tr>
+          </thead>
+          <tbody>${htmlRows}</tbody>
+          <tfoot>
+            <tr>
+              <td style="${tdBase}background-color:#e2e8f0;text-align:center;font-weight:bold;">—</td>
+              <td style="${tdBase}background-color:#e2e8f0;text-align:left;font-weight:bold;color:#0f172a;">Grand Total</td>
+              <td style="${tdBase}background-color:#e2e8f0;text-align:center;font-weight:bold;color:#0f172a;">${fmtNum(totalLCs)}</td>
+              <td style="${tdBase}background-color:#e2e8f0;text-align:right;font-weight:bold;color:#065f46;">${fmtMoney(totalVal)}</td>
+              <td style="${tdBase}background-color:#e2e8f0;text-align:right;font-weight:bold;color:#0f172a;">100.0%</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>`;
+
+      const plainText = plainLines.join('\n');
+
+      try {
+        if (navigator.clipboard && window.ClipboardItem && window.isSecureContext) {
+          const item = new ClipboardItem({
+            'text/html': new Blob([wordHtml], { type: 'text/html' }),
+            'text/plain': new Blob([plainText], { type: 'text/plain' })
+          });
+          await navigator.clipboard.write([item]);
+        } else {
+          const tmpDiv = document.createElement('div');
+          tmpDiv.innerHTML = wordHtml;
+          tmpDiv.style.position = 'fixed';
+          tmpDiv.style.left = '-9999px';
+          document.body.appendChild(tmpDiv);
+          const range = document.createRange();
+          range.selectNodeContents(tmpDiv);
+          const sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          document.execCommand('copy');
+          sel.removeAllRanges();
+          document.body.removeChild(tmpDiv);
+        }
+        showToast('Marketing Summary copied (Microsoft Word ready) — paste with Ctrl+V!');
+      } catch (err) {
+        try {
+          await copyTextToClipboard(plainText);
+          showToast('Marketing Summary copied as text!');
+        } catch (e) {
+          showToast('Copy failed. Please try again.');
         }
       }
     }
